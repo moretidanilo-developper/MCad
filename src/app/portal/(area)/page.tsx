@@ -1,0 +1,60 @@
+import { exigirAssociado } from "@/lib/auth";
+import { data } from "@/lib/format";
+import { qrValidacao } from "@/lib/qr";
+import { ROTULO_STATUS } from "@/lib/tipos";
+
+export const instant = false;
+
+export default async function Carteirinha() {
+  const { supabase, associado: a, entidade } = await exigirAssociado();
+  const [{ data: foto }, qr] = await Promise.all([
+    a.foto_path ? supabase.storage.from("fotos").createSignedUrl(a.foto_path, 600) : Promise.resolve({ data: null }),
+    qrValidacao(a.carteirinha_token),
+  ]);
+  const vencida = !!a.carteirinha_validade && a.carteirinha_validade < new Date().toISOString().slice(0, 10);
+  const valida = a.status === "ativo" && !vencida;
+
+  return (
+    <div className="space-y-4">
+      <h1 className="sr-only">Carteirinha digital</h1>
+      <article
+        className="mx-auto max-w-md overflow-hidden rounded-2xl bg-gradient-to-br from-marca-700 to-marca-900 text-white shadow-lg"
+        aria-label="Carteirinha de associado"
+      >
+        <div className="flex items-center justify-between px-5 pt-4 text-sm">
+          <span className="font-semibold">{entidade.sigla ?? entidade.nome}</span>
+          <span className="opacity-80">Carteira de associado</span>
+        </div>
+        <div className="flex gap-4 p-5">
+          {foto?.signedUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={foto.signedUrl} alt="Sua foto" className="h-32 w-24 rounded-md object-cover ring-2 ring-white/40" />
+          ) : (
+            <div className="flex h-32 w-24 items-center justify-center rounded-md bg-white/10 p-2 text-center text-xs">Foto pendente</div>
+          )}
+          <dl className="min-w-0 space-y-1 text-sm">
+            <dt className="text-xs opacity-70">Nome</dt><dd className="font-semibold leading-tight">{a.nome}</dd>
+            <dt className="text-xs opacity-70">Nº de associado</dt><dd className="font-mono">{String(a.numero).padStart(6, "0")}</dd>
+            <dt className="text-xs opacity-70">Validade</dt><dd>{data(a.carteirinha_validade)}</dd>
+          </dl>
+        </div>
+        <div className="flex items-center justify-between bg-white px-5 py-4 text-slate-900">
+          <div>
+            <p className="text-xs text-slate-500">Situação</p>
+            <p className={`text-lg font-bold ${valida ? "text-green-700" : "text-red-700"}`}>
+              {vencida ? "Carteirinha vencida" : ROTULO_STATUS[a.status]}
+            </p>
+            <p className="mt-1 max-w-[11rem] text-xs text-slate-500">Mostre o QR Code para validar nos convênios.</p>
+          </div>
+          <div className="h-28 w-28" role="img" aria-label="QR Code de validação" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+        </div>
+      </article>
+      {!a.foto_path && (
+        <p className="text-center text-sm text-slate-600">Para incluir sua foto, envie uma foto 3x4 para a secretaria do sindicato.</p>
+      )}
+      {a.status === "inadimplente" && (
+        <p className="text-center text-sm text-amber-800">Há mensalidades em atraso. Veja em <a className="link" href="/portal/financeiro">Mensalidades</a>.</p>
+      )}
+    </div>
+  );
+}
