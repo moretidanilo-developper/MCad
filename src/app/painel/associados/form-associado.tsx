@@ -5,6 +5,7 @@ import { Campo } from "@/components/ui";
 import { ResultadoForm } from "@/components/resultado-form";
 import { formatarCpf } from "@/lib/cpf";
 import type { Associado, Empresa } from "@/lib/tipos";
+import { cep as fmtCep, telefone as fmtTel } from "@/lib/format";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
@@ -35,7 +36,7 @@ export function CamposEndereco({ a }: { a?: Partial<Associado> }) {
   return (
     <div className="grid gap-4 sm:grid-cols-6">
       <Campo rotulo="CEP" className="sm:col-span-2" ajuda={buscando ? "Buscando endereço…" : "Preenche o endereço automaticamente."}>
-        <input name="cep" defaultValue={a?.cep ?? ""} inputMode="numeric" maxLength={9} className="campo" onBlur={(e) => buscarCep(e.target.value)} />
+        <input name="cep" defaultValue={fmtCep(a?.cep)} inputMode="numeric" maxLength={9} className="campo" onBlur={(e) => buscarCep(e.target.value)} />
       </Campo>
       <Campo rotulo="Logradouro" className="sm:col-span-4">
         <input name="logradouro" value={end.logradouro} onChange={(e) => setEnd({ ...end, logradouro: e.target.value })} className="campo" />
@@ -100,7 +101,7 @@ export function FormAssociado({
               <input name="email" type="email" defaultValue={a?.email ?? ""} className="campo" />
             </Campo>
             <Campo rotulo="Celular" className="sm:col-span-3">
-              <input name="telefone" type="tel" defaultValue={a?.telefone ?? ""} className="campo" />
+              <input name="telefone" type="tel" defaultValue={fmtTel(a?.telefone)} className="campo" />
             </Campo>
           </div>
         </section>

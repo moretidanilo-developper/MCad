@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Aviso, Campo } from "@/components/ui";
@@ -10,7 +10,8 @@ type Etapa =
   | { tipo: "verificar"; factorId: string };
 
 export function DoisFatores() {
-  const supabase = createClient();
+  const ref = useRef<ReturnType<typeof createClient>>(null);
+  const cliente = () => (ref.current ??= createClient());
   const router = useRouter();
   const [etapa, setEtapa] = useState<Etapa>({ tipo: "carregando" });
   const [codigo, setCodigo] = useState("");
@@ -19,6 +20,7 @@ export function DoisFatores() {
 
   useEffect(() => {
     (async () => {
+      const supabase = cliente();
       const { data: sessao } = await supabase.auth.getSession();
       if (!sessao.session) return router.replace("/entrar");
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -42,6 +44,7 @@ export function DoisFatores() {
   async function confirmar(e: React.FormEvent) {
     e.preventDefault();
     if (etapa.tipo === "carregando") return;
+    const supabase = cliente();
     setEnviando(true);
     setErro(undefined);
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: etapa.factorId, code: codigo.trim() });

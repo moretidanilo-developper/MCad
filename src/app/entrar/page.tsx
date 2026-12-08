@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FormEntrar } from "./form-entrar";
 import { Aviso } from "@/components/ui";
+import { EntrarDemo } from "@/components/entrar-demo";
 
 export const metadata: Metadata = { title: "Entrar (equipe)" };
 
@@ -27,6 +28,7 @@ export default function Entrar({ searchParams }: PageProps<"/entrar">) {
           <MensagemErro searchParams={searchParams} />
         </Suspense>
       </div>
+      <EntrarDemo area="equipe" />
       <FormEntrar />
       <p className="mt-6 text-center text-sm">
         É associado? <Link href="/portal/entrar" className="link">Acesse o portal</Link>

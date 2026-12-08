@@ -5,6 +5,7 @@ import { CamposEndereco } from "@/app/painel/associados/form-associado";
 import { Campo } from "@/components/ui";
 import { ResultadoForm } from "@/components/resultado-form";
 import type { Associado } from "@/lib/tipos";
+import { telefone as fmtTel } from "@/lib/format";
 
 export function FormDados({ a, empresa }: { a: Associado; empresa: string | null }) {
   const [estado, acao, pendente] = useActionState(atualizarMeusDados, undefined);
@@ -17,7 +18,7 @@ export function FormDados({ a, empresa }: { a: Associado; empresa: string | null
             <input name="email" type="email" defaultValue={a.email ?? ""} required className="campo" />
           </Campo>
           <Campo rotulo="Celular (com DDD)">
-            <input name="telefone" type="tel" defaultValue={a.telefone ?? ""} className="campo" />
+            <input name="telefone" type="tel" defaultValue={fmtTel(a.telefone)} className="campo" />
           </Campo>
         </div>
       </section>

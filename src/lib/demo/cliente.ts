@@ -1,0 +1,324 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Imitação mínima do cliente Supabase, em memória, para o modo demonstração.
+ * Implementa só o que as telas usam. Não substitui o banco real (sem RLS).
+ */
+import "server-only";
+import { COOKIE_DEMO } from "./modo";
+import { criarBanco, ENTIDADE_ID, USUARIOS_EQUIPE, USUARIO_ASSOCIADO, type Banco } from "./dados";
+
+type Linha = Record<string, any>;
+const g = globalThis as unknown as { __bancoDemo?: Banco; __seqDemo?: number };
+export const banco = (): Banco => (g.__bancoDemo ??= criarBanco());
+const novoId = () => crypto.randomUUID();
+
+export type PerfilDemo = keyof typeof USUARIOS_EQUIPE | "associado";
+
+// Relações usadas nos selects aninhados: nome da tabela -> coluna de ligação
+const FK: Record<string, string> = { empresas: "empresa_id", associados: "associado_id", termos_privacidade: "termo_id" };
+
+function dividir(sel: string) {
+  const partes: string[] = [];
+  let nivel = 0, atual = "";
+  for (const c of sel) {
+    if (c === "(") nivel++;
+    if (c === ")") nivel--;
+    if (c === "," && nivel === 0) { partes.push(atual.trim()); atual = ""; } else atual += c;
+  }
+  if (atual.trim()) partes.push(atual.trim());
+  return partes;
+}
+
+function projetar(linha: Linha, sel: string): Linha {
+  const out: Linha = {};
+  for (const p of dividir(sel)) {
+    const m = p.match(/^(\w+)(?:!\w+)?\((.*)\)$/);
+    if (m) {
+      const [, tabela, sub] = m;
+      const rel = banco()[tabela]?.find((r) => r.id === linha[FK[tabela]]);
+      out[tabela] = rel ? projetar(rel, sub) : null;
+    } else if (p === "*") Object.assign(out, linha);
+    else out[p] = linha[p];
+  }
+  return out;
+}
+
+const sem = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const comoRegex = (padrao: string) => new RegExp("^" + sem(padrao).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*") + "$");
+
+class Consulta implements PromiseLike<any> {
+  private filtros: ((l: Linha) => boolean)[] = [];
+  private ordem: [string, boolean][] = [];
+  private faixa?: [number, number];
+  private modo: "select" | "insert" | "update" | "upsert" = "select";
+  private dadosEscrita?: Linha | Linha[];
+  private sel = "*";
+  private retornar = false;
+  private contar = false;
+  private soCabecalho = false;
+  private unico?: "single" | "maybe";
+  private conflito?: string;
+
+  constructor(private tabela: string, private ctx: Contexto) {}
+
+  select(sel = "*", opts?: { count?: string; head?: boolean }) {
+    if (this.modo !== "select") this.retornar = true;
+    this.sel = sel;
+    this.contar = !!opts?.count;
+    this.soCabecalho = !!opts?.head;
+    return this;
+  }
+  insert(d: Linha | Linha[]) { this.modo = "insert"; this.dadosEscrita = d; return this; }
+  update(d: Linha) { this.modo = "update"; this.dadosEscrita = d; return this; }
+  upsert(d: Linha, o?: { onConflict?: string }) { this.modo = "upsert"; this.dadosEscrita = d; this.conflito = o?.onConflict; return this; }
+  eq(c: string, v: any) { this.filtros.push((l) => String(l[c]) === String(v)); return this; }
+  neq(c: string, v: any) { this.filtros.push((l) => String(l[c]) !== String(v)); return this; }
+  lt(c: string, v: any) { this.filtros.push((l) => l[c] != null && l[c] < v); return this; }
+  ilike(c: string, v: string) { const r = comoRegex(v); this.filtros.push((l) => r.test(sem(String(l[c] ?? "")))); return this; }
+  is(c: string, v: null) { this.filtros.push((l) => l[c] == v); return this; }
+  not(c: string, _op: string, v: null) { this.filtros.push((l) => l[c] != v); return this; }
+  order(c: string, o?: { ascending?: boolean }) { this.ordem.push([c, o?.ascending !== false]); return this; }
+  range(a: number, b: number) { this.faixa = [a, b]; return this; }
+  limit(n: number) { this.faixa = [0, n - 1]; return this; }
+  single() { this.unico = "single"; return this; }
+  maybeSingle() { this.unico = "maybe"; return this; }
+
+  private executar(): { data: any; error: any; count?: number | null } {
+    const tab = (banco()[this.tabela] ??= []);
+    const casa = (l: Linha) => this.filtros.every((f) => f(l));
+
+    if (this.modo === "insert" || this.modo === "upsert") {
+      const itens = Array.isArray(this.dadosEscrita) ? this.dadosEscrita : [this.dadosEscrita!];
+      const gravados: Linha[] = [];
+      for (const item of itens) {
+        if (this.modo === "upsert" && this.conflito) {
+          const cols = this.conflito.split(",");
+          const existente = tab.find((l) => cols.every((c) => l[c] === item[c]));
+          if (existente) { Object.assign(existente, item); gravados.push(existente); continue; }
+        }
+        if (this.tabela === "associados") {
+          if (tab.some((l) => l.entidade_id === item.entidade_id && l.cpf === item.cpf))
+            return { data: null, error: { code: "23505", message: "CPF duplicado" } };
+        }
+        const nova = this.padroes(item);
+        tab.push(nova);
+        gravados.push(nova);
+        this.aposEscrever("insert", nova, null);
+      }
+      return this.resultado(gravados);
+    }
+
+    if (this.modo === "update") {
+      const alvo = tab.filter(casa);
+      for (const l of alvo) {
+        const antes = { ...l };
+        Object.assign(l, this.dadosEscrita, this.tabela === "associados" ? { atualizado_em: new Date().toISOString() } : {});
+        this.aposEscrever("update", l, antes);
+      }
+      return this.resultado(alvo);
+    }
+
+    let linhas = tab.filter(casa);
+    for (const [c, asc] of [...this.ordem].reverse())
+      linhas = [...linhas].sort((a, b) => String(a[c] ?? "").localeCompare(String(b[c] ?? ""), "pt-BR") * (asc ? 1 : -1));
+    // !inner: descarta quem não tem a relação
+    for (const m of this.sel.matchAll(/(\w+)!inner/g)) linhas = linhas.filter((l) => banco()[m[1]]?.some((r) => r.id === l[FK[m[1]]]));
+    const total = linhas.length;
+    if (this.faixa) linhas = linhas.slice(this.faixa[0], this.faixa[1] + 1);
+    if (this.soCabecalho) return { data: null, error: null, count: total };
+    return this.resultado(linhas, this.contar ? total : null);
+  }
+
+  private resultado(linhas: Linha[], count: number | null = null) {
+    const dados = linhas.map((l) => projetar(l, this.sel));
+    if (this.modo !== "select" && !this.retornar) return { data: null, error: null };
+    if (this.unico) {
+      if (dados.length === 0) return { data: null, error: this.unico === "single" ? { message: "não encontrado" } : null };
+      return { data: dados[0], error: null };
+    }
+    return { data: dados, error: null, count };
+  }
+
+  private padroes(item: Linha): Linha {
+    const agora = new Date().toISOString();
+    const base: Linha = { id: novoId(), criado_em: agora, ...item };
+    if (this.tabela === "associados") {
+      const tab = banco().associados;
+      Object.assign(base, {
+        numero: Math.max(0, ...tab.map((a) => a.numero)) + 1, status: item.status ?? "ativo",
+        data_filiacao: item.data_filiacao ?? agora.slice(0, 10), carteirinha_token: novoId(), user_id: null,
+        foto_path: null, anonimizado_em: null, atualizado_em: agora, isento: item.isento ?? false,
+      });
+    }
+    if (this.tabela === "solicitacoes_titular" || this.tabela === "solicitacoes_alteracao") base.status ??= "pendente";
+    if (this.tabela === "mensalidades") base.status ??= "aberta";
+    if (this.tabela === "termos_privacidade") base.publicado_em = agora;
+    return base;
+  }
+
+  /** Imita os triggers do banco: histórico de status e auditoria. */
+  private aposEscrever(op: "insert" | "update", nova: Linha, antes: Linha | null) {
+    const b = banco();
+    if (this.tabela === "associados" && (op === "insert" || antes?.status !== nova.status)) {
+      b.historico_status.push({
+        id: novoId(), associado_id: nova.id, status_anterior: antes?.status ?? null, status_novo: nova.status,
+        motivo: this.ctx.motivo ?? (op === "insert" ? "Cadastro inicial" : null), alterado_por: this.ctx.userId(), alterado_em: new Date().toISOString(),
+      });
+    }
+    if (["associados", "mensalidades", "membros_equipe"].includes(this.tabela)) {
+      let detalhes: Linha | null = null;
+      if (antes) {
+        detalhes = {};
+        for (const k of Object.keys(nova)) if (k !== "atualizado_em" && JSON.stringify(nova[k]) !== JSON.stringify(antes[k])) detalhes[k] = { de: antes[k], para: nova[k] };
+        if (!Object.keys(detalhes).length) return;
+      }
+      b.auditoria.push({ id: b.auditoria.length + 1, entidade_id: nova.entidade_id, user_id: this.ctx.userId(), acao: op, tabela: this.tabela, registro_id: nova.id, detalhes, ip: null, criado_em: new Date().toISOString() });
+    }
+  }
+
+  then<A, B>(ok?: ((v: any) => A | PromiseLike<A>) | null, erro?: ((e: any) => B | PromiseLike<B>) | null) {
+    return Promise.resolve().then(() => this.executar()).then(ok, erro);
+  }
+}
+
+interface Contexto { perfil: () => PerfilDemo | null; userId: () => string | null; motivo?: string; definirPerfil: (p: PerfilDemo | null) => void }
+
+const AVATAR_CORES = ["#1d4ed8", "#047857", "#b45309", "#7c3aed", "#be123c"];
+function avatar(nome: string) {
+  const ini = nome.split(" ").filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  const cor = AVATAR_CORES[nome.length % AVATAR_CORES.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="100%" height="100%" fill="${cor}"/><circle cx="120" cy="125" r="62" fill="#ffffff33"/><rect x="40" y="200" width="160" height="140" rx="70" fill="#ffffff33"/><text x="120" y="142" font-family="Arial" font-size="52" fill="#fff" text-anchor="middle">${ini}</text></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+const fotosEnviadas = new Map<string, string>();
+
+export function criarClienteDemo(cookies: { get: (n: string) => string | undefined; set: (n: string, v: string | null) => void }) {
+  const ctx: Contexto = {
+    perfil: () => (cookies.get(COOKIE_DEMO) as PerfilDemo) ?? null,
+    userId: () => {
+      const p = ctx.perfil();
+      if (!p) return null;
+      return p === "associado" ? USUARIO_ASSOCIADO : USUARIOS_EQUIPE[p].id;
+    },
+    definirPerfil: (p) => cookies.set(COOKIE_DEMO, p),
+  };
+  const b = banco();
+  const meuAssociado = () => b.associados.find((a) => a.user_id === ctx.userId());
+
+  const rpcs: Record<string, (a: any) => any> = {
+    registrar_acesso: (a) => { b.auditoria.push({ id: b.auditoria.length + 1, entidade_id: a.p_entidade, user_id: ctx.userId(), acao: a.p_acao, tabela: a.p_tabela, registro_id: a.p_registro, detalhes: a.p_detalhes ?? null, ip: null, criado_em: new Date().toISOString() }); return null; },
+    alterar_status: async (a) => {
+      if (!a.p_motivo?.trim()) throw new Error("Informe o motivo");
+      if (a.p_status === "desfiliado" && !["admin", "diretoria"].includes(ctx.perfil()!)) throw new Error("Desfiliação precisa ser aprovada pela diretoria");
+      ctx.motivo = a.p_motivo;
+      await new Consulta("associados", ctx).update({ status: a.p_status }).eq("id", a.p_associado);
+      ctx.motivo = undefined;
+      return null;
+    },
+    gerar_mensalidades: (a) => {
+      const ent = b.entidades[0];
+      const comp = a.p_competencia.slice(0, 8) + "01";
+      let n = 0;
+      for (const as of b.associados) {
+        if (!["ativo", "inadimplente"].includes(as.status) || as.isento) continue;
+        if (b.mensalidades.some((m) => m.associado_id === as.id && m.competencia === comp)) continue;
+        b.mensalidades.push({ id: novoId(), entidade_id: ENTIDADE_ID, associado_id: as.id, competencia: comp, valor: as.valor_mensalidade ?? ent.valor_mensalidade_padrao, vencimento: comp.slice(0, 8) + String(ent.dia_vencimento).padStart(2, "0"), status: "aberta", pago_em: null, valor_pago: null, forma_pagamento: null, criado_em: new Date().toISOString() });
+        n++;
+      }
+      return n;
+    },
+    atualizar_inadimplencia: async () => {
+      const n = b.entidades[0].meses_para_inadimplencia;
+      const hoje = new Date().toISOString().slice(0, 10);
+      const vencidas = (id: string) => b.mensalidades.filter((m) => m.associado_id === id && m.status === "aberta" && m.vencimento < hoje).length;
+      let ina = 0, reg = 0;
+      for (const a of b.associados) {
+        if (a.status === "ativo" && vencidas(a.id) >= n) { ctx.motivo = `Automático: ${n} ou mais mensalidades vencidas`; await new Consulta("associados", ctx).update({ status: "inadimplente" }).eq("id", a.id); ina++; }
+        else if (a.status === "inadimplente" && vencidas(a.id) < n) { ctx.motivo = "Automático: mensalidades regularizadas"; await new Consulta("associados", ctx).update({ status: "ativo" }).eq("id", a.id); reg++; }
+      }
+      ctx.motivo = undefined;
+      return [{ novos_inadimplentes: ina, regularizados: reg }];
+    },
+    validar_carteirinha: (a) => {
+      const as = b.associados.find((x) => x.carteirinha_token === a.p_token);
+      if (!as) return [];
+      const valida = as.status === "ativo" && (!as.carteirinha_validade || as.carteirinha_validade >= new Date().toISOString().slice(0, 10));
+      return [{ nome: as.nome, foto_path: as.foto_path, situacao: valida ? "ATIVO" : "INATIVO", valida_ate: as.carteirinha_validade, entidade: b.entidades[0].sigla, numero: as.numero }];
+    },
+    vincular_meu_cadastro: () => meuAssociado()?.id ?? null,
+    atualizar_meus_dados: async (a) => {
+      const eu = meuAssociado();
+      if (!eu) throw new Error("Cadastro não encontrado");
+      const d = a.p_dados;
+      const diretos = ["email", "telefone", "cep", "logradouro", "numero_endereco", "complemento", "bairro", "cidade", "uf"];
+      const patch = Object.fromEntries(diretos.filter((k) => d[k] != null).map((k) => [k, k === "uf" ? String(d[k]).toUpperCase() : d[k]]));
+      await new Consulta("associados", ctx).update(patch).eq("id", eu.id);
+      const sens = ["nome", "data_nascimento", "rg", "empresa_nome", "cargo", "matricula", "data_admissao", "base_territorial"];
+      const empresaAtual = b.empresas.find((e) => e.id === eu.empresa_id)?.nome;
+      const mud = Object.fromEntries(sens.filter((k) => d[k] && d[k] !== (k === "empresa_nome" ? empresaAtual : eu[k])).map((k) => [k, d[k]]));
+      if (Object.keys(mud).length) {
+        b.solicitacoes_alteracao.push({ id: novoId(), entidade_id: eu.entidade_id, associado_id: eu.id, campos: mud, status: "pendente", observacao: null, criado_em: new Date().toISOString(), revisado_por: null, revisado_em: null });
+        return "pendente";
+      }
+      return "ok";
+    },
+    revisar_solicitacao: async (a) => {
+      const s = b.solicitacoes_alteracao.find((x) => x.id === a.p_id);
+      if (!s) throw new Error("Solicitação não encontrada");
+      if (a.p_aprovar) {
+        const { empresa_nome, ...resto } = s.campos;
+        if (empresa_nome) {
+          let emp = b.empresas.find((e) => sem(e.nome) === sem(empresa_nome));
+          if (!emp) { emp = { id: novoId(), entidade_id: ENTIDADE_ID, nome: empresa_nome, cnpj: null }; b.empresas.push(emp); }
+          resto.empresa_id = emp.id;
+        }
+        await new Consulta("associados", ctx).update(resto).eq("id", s.associado_id);
+      }
+      Object.assign(s, { status: a.p_aprovar ? "aprovada" : "rejeitada", observacao: a.p_obs, revisado_por: ctx.userId(), revisado_em: new Date().toISOString() });
+      return null;
+    },
+    aceitar_termo: (a) => {
+      const eu = meuAssociado();
+      if (eu && !b.consentimentos.some((c) => c.associado_id === eu.id && c.termo_id === a.p_termo))
+        b.consentimentos.push({ id: b.consentimentos.length + 1, associado_id: eu.id, termo_id: a.p_termo, aceito_em: new Date().toISOString(), canal: "portal", ip: null });
+      return null;
+    },
+  };
+
+  return {
+    from: (t: string) => new Consulta(t, ctx),
+    rpc: async (nome: string, args: any = {}) => {
+      try { return { data: await rpcs[nome](args), error: null }; }
+      catch (e) { return { data: null, error: { message: (e as Error).message } }; }
+    },
+    storage: {
+      from: () => ({
+        createSignedUrl: async (caminho: string) => {
+          if (fotosEnviadas.has(caminho)) return { data: { signedUrl: fotosEnviadas.get(caminho) }, error: null };
+          if (caminho.startsWith("demo:")) return { data: { signedUrl: avatar(caminho.slice(5)) }, error: null };
+          return { data: null, error: { message: "sem foto" } };
+        },
+        upload: async (caminho: string, arquivo: File) => {
+          const b64 = Buffer.from(await arquivo.arrayBuffer()).toString("base64");
+          fotosEnviadas.set(caminho, `data:${arquivo.type};base64,${b64}`);
+          return { data: { path: caminho }, error: null };
+        },
+      }),
+    },
+    auth: {
+      getClaims: async () => {
+        const sub = ctx.userId();
+        if (!sub) return { data: null, error: null };
+        const email = ctx.perfil() === "associado" ? meuAssociado()?.email : `${ctx.perfil()}@demo`;
+        return { data: { claims: { sub, aal: "aal2", email } }, error: null };
+      },
+      signOut: async () => { ctx.definirPerfil(null); return { error: null }; },
+      updateUser: async () => ({ data: {}, error: null }),
+      verifyOtp: async () => ({ data: {}, error: null }),
+      admin: {
+        inviteUserByEmail: async (email: string) => ({ data: { user: { id: novoId(), email } }, error: null }),
+        listUsers: async () => ({ data: { users: [] }, error: null }),
+      },
+    },
+  };
+}

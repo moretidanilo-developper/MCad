@@ -1,7 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { COOKIE_DEMO, MODO_DEMO } from "@/lib/demo/modo";
+
+function protegerRotas(request: NextRequest, logado: boolean) {
+  const path = request.nextUrl.pathname;
+  // Checagem otimista; a autorização real está no banco (RLS) e nas páginas.
+  if (!logado && path.startsWith("/painel")) return NextResponse.redirect(new URL("/entrar", request.url));
+  if (!logado && path.startsWith("/portal") && !path.startsWith("/portal/entrar"))
+    return NextResponse.redirect(new URL("/portal/entrar", request.url));
+  return null;
+}
 
 export async function updateSession(request: NextRequest) {
+  if (MODO_DEMO) return protegerRotas(request, request.cookies.has(COOKIE_DEMO)) ?? NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -26,15 +38,5 @@ export async function updateSession(request: NextRequest) {
   // Renova o token se necessário. Não coloque código entre a criação do
   // cliente e esta chamada.
   const { data } = await supabase.auth.getClaims();
-  const logado = !!data?.claims;
-  const path = request.nextUrl.pathname;
-
-  // Checagem otimista; a autorização real está no banco (RLS) e nas páginas.
-  if (!logado && path.startsWith("/painel")) {
-    return NextResponse.redirect(new URL("/entrar", request.url));
-  }
-  if (!logado && path.startsWith("/portal") && !path.startsWith("/portal/entrar")) {
-    return NextResponse.redirect(new URL("/portal/entrar", request.url));
-  }
-  return response;
+  return protegerRotas(request, !!data?.claims) ?? response;
 }

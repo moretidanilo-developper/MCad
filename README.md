@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gestão de Associados (MVP)
 
-## Getting Started
+Sistema web para sindicatos: cadastro de associados com status de filiação, portal de autoatualização,
+carteirinha digital com QR Code e controle de mensalidades. Feito para atender a LGPD desde o início.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) + TypeScript + Tailwind 4 · Supabase (Postgres, Auth, Storage, RLS).
+
+## Rodar em modo demonstração (sem banco)
+
+Sem variáveis do Supabase, o app sobe com dados fictícios em memória.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3000. Na tela de login aparecem botões para entrar como Administrador, Secretaria,
+Financeiro, Diretoria ou como um associado de exemplo. Os dados voltam ao original quando o servidor reinicia.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Rodar com o Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Crie um projeto Supabase na região **São Paulo (sa-east-1)**.
+2. Aplique `supabase/migrations/*.sql` (SQL Editor ou `supabase db push`).
+3. Em Authentication → Email Templates → **Magic Link**, inclua `{{ .Token }}` para o associado receber o código de 6 dígitos.
+4. Em Authentication → Multi-Factor, deixe **TOTP** habilitado (2FA obrigatório para a equipe).
+5. Crie `.env.local`:
 
-## Learn More
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...          # só no servidor
+NEXT_PUBLIC_SITE_URL=https://seu-dominio    # usado no QR Code e nos convites
+```
 
-To learn more about Next.js, take a look at the following resources:
+6. Cadastre o sindicato e o primeiro administrador (o usuário precisa existir em Authentication → Users):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sql
+insert into entidades (nome, sigla, valor_mensalidade_padrao) values ('Sindicato X', 'SINDX', 35) returning id;
+insert into membros_equipe (entidade_id, user_id, nome, papel) values ('<id da entidade>', '<id do usuário>', 'Nome', 'admin');
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Onde está cada coisa
 
-## Deploy on Vercel
+| Área | Caminho |
+| --- | --- |
+| Login da equipe (senha + 2FA) | `src/app/entrar` |
+| Painel: associados, importação, exportação | `src/app/painel/associados` |
+| Mensalidades e inadimplência | `src/app/painel/mensalidades` |
+| Validação de atualizações e pedidos LGPD | `src/app/painel/solicitacoes` |
+| Equipe, regras do sindicato, termo de privacidade | `src/app/painel/equipe` |
+| Auditoria | `src/app/painel/auditoria` |
+| Portal do associado (login por CPF + código) | `src/app/portal` |
+| Página pública do QR Code | `src/app/v/[token]` |
+| Banco: tabelas, RLS, funções | `supabase/migrations` |
+| Modo demonstração | `src/lib/demo` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Segurança e LGPD
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Regras de acesso por perfil no próprio banco (RLS); a equipe só acessa dados com 2FA verificado (`aal2`).
+- Auditoria automática de criação/alteração, e registro de visualização e exportação de cadastros.
+- QR Code mostra apenas nome, foto, número e situação. Nunca CPF ou dados financeiros.
+- Fotos em bucket privado, servidas por link temporário.
+- Associado aceita o termo de privacidade versionado, baixa os próprios dados e registra pedidos de exclusão/anonimização.

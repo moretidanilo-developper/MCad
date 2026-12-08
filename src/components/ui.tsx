@@ -31,7 +31,7 @@ const coresStatus: Record<StatusFiliacao, string> = {
 
 export function SeloStatus({ status }: { status: StatusFiliacao }) {
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${coresStatus[status]}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${coresStatus[status]}`}>
       {ROTULO_STATUS[status]}
     </span>
   );
@@ -45,10 +45,10 @@ const coresMensalidade: Record<StatusMensalidade, string> = {
 
 export function SeloMensalidade({ status, vencida }: { status: StatusMensalidade; vencida?: boolean }) {
   if (status === "aberta" && vencida)
-    return <span className="inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Vencida</span>;
+    return <span className="inline-block whitespace-nowrap rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Vencida</span>;
   const rotulo = { aberta: "Em aberto", paga: "Paga", cancelada: "Cancelada" }[status];
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${coresMensalidade[status]}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${coresMensalidade[status]}`}>
       {rotulo}
     </span>
   );

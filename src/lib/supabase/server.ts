@@ -1,8 +1,29 @@
 import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
+import { MODO_DEMO } from "@/lib/demo/modo";
+import { criarClienteDemo } from "@/lib/demo/cliente";
 
-export async function createClient() {
+export async function createClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
+
+  if (MODO_DEMO) {
+    // O banco de demonstração é síncrono em memória: avisa o Next que há IO por pedido.
+    await io();
+    return criarClienteDemo({
+      get: (n) => cookieStore.get(n)?.value,
+      set: (n, v) => {
+        try {
+          if (v === null) cookieStore.delete(n);
+          else cookieStore.set(n, v, { httpOnly: true, sameSite: "lax", path: "/" });
+        } catch {
+          /* Server Component: só leitura */
+        }
+      },
+    }) as unknown as SupabaseClient;
+  }
+
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
