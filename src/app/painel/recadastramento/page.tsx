@@ -4,7 +4,6 @@ import { data as fmtData } from "@/lib/format";
 import { Titulo } from "@/components/ui";
 import { FormCampanha } from "./cliente";
 
-export const instant = false;
 
 export interface ResumoCampanha {
   id: string; titulo: string; prazo: string | null; criado_em: string; encerrada_em: string | null;

@@ -4,7 +4,6 @@ import { data, dataHora } from "@/lib/format";
 import { Titulo } from "@/components/ui";
 import { responderPedidoLgpd, revisar } from "./actions";
 
-export const instant = false;
 
 const ROTULOS: Record<string, string> = {
   nome: "Nome", data_nascimento: "Data de nascimento", rg: "RG", empresa_id: "Empresa", empresa_nome: "Empresa (informada)",

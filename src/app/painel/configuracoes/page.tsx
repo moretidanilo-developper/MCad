@@ -4,7 +4,6 @@ import { Titulo } from "@/components/ui";
 import { FormConfig, FormTermo } from "./cliente";
 import { BotaoRemoverEmail, FormEmail, FormTesteEmail, type ConfigEmailTela } from "./email-form";
 
-export const instant = false;
 
 export default async function Configuracoes() {
   const { supabase, entidade, userId } = await exigirEquipe("configuracoes.editar");

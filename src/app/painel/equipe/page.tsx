@@ -3,7 +3,6 @@ import { Titulo } from "@/components/ui";
 import { AbasEquipe } from "./abas";
 import { BotaoAtivo, FormConvite, SeletorPerfil } from "./cliente";
 
-export const instant = false;
 
 export default async function Usuarios() {
   const { supabase, entidade, membro, perfil: meu } = await exigirEquipe("equipe.gerir");

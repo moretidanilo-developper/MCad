@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mcad",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "mcad" }],
+  "observability": { "enabled": true },
+  // Publicado em mdeploy.com.br/mcad (o app usa basePath /mcad)
+  "routes": [
+    { "pattern": "mdeploy.com.br/mcad", "zone_name": "mdeploy.com.br" },
+    { "pattern": "mdeploy.com.br/mcad/*", "zone_name": "mdeploy.com.br" }
+  ],
+  "workers_dev": true,
+  "vars": {
+    "NEXT_PUBLIC_BASE_PATH": "/mcad",
+    "NEXT_PUBLIC_SITE_URL": "https://mdeploy.com.br"
+  }
+}

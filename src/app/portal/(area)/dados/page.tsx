@@ -7,7 +7,6 @@ import { campanhaPendente } from "@/lib/recadastramento";
 import { confirmarDados } from "../../actions";
 import { data as fmtData } from "@/lib/format";
 
-export const instant = false;
 
 export default async function MeusDados() {
   const { supabase, associado } = await exigirAssociado();

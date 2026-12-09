@@ -8,7 +8,6 @@ import { mudarSituacaoMensalidade } from "./actions";
 import { BotaoBaixa, FormGerar, FormInadimplencia } from "./cliente";
 import { caminho } from "@/lib/caminho";
 
-export const instant = false;
 
 type Linha = Mensalidade & { associados: { id: string; nome: string; numero: number; status: StatusFiliacao } };
 

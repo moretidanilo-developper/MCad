@@ -4,7 +4,6 @@ import { caminho } from "@/lib/caminho";
 import { Titulo } from "@/components/ui";
 import { FormImportar } from "./form-importar";
 
-export const instant = false;
 
 export default async function Importar() {
   const { pode } = await exigirEquipe("associados.importar");

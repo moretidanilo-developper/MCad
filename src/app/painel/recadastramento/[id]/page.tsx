@@ -9,7 +9,6 @@ import { Disparo } from "../cliente";
 import { encerrarCampanha, reenviarErros } from "../actions";
 import type { ResumoCampanha } from "../page";
 
-export const instant = false;
 
 type Envio = { id: number; email: string | null; enviado_em: string | null; erro: string | null; confirmado_em: string | null; associados: { id: string; nome: string; cpf: string } };
 

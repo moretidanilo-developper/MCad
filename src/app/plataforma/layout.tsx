@@ -2,7 +2,6 @@ import Link from "next/link";
 import { exigirSuperadmin } from "@/lib/auth";
 import { caminho } from "@/lib/caminho";
 
-export const instant = false;
 
 export default async function PlataformaLayout({ children }: LayoutProps<"/plataforma">) {
   const { nome } = await exigirSuperadmin();

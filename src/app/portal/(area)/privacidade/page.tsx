@@ -3,7 +3,6 @@ import { dataHora } from "@/lib/format";
 import { FormLgpd } from "./form-lgpd";
 import { caminho } from "@/lib/caminho";
 
-export const instant = false;
 
 const TIPOS: Record<string, string> = { copia: "Cópia dos dados", exclusao: "Exclusão", anonimizacao: "Anonimização", outro: "Outro" };
 const SIT: Record<string, string> = { pendente: "Em análise", aprovada: "Atendido", rejeitada: "Recusado" };

@@ -10,7 +10,6 @@ import { renovarCarteirinha } from "../actions";
 import { FormFoto, FormStatus } from "./acoes-cliente";
 import { caminho } from "@/lib/caminho";
 
-export const instant = false;
 
 export default async function DetalheAssociado({ params, searchParams }: PageProps<"/painel/associados/[id]">) {
   const { id } = await params;

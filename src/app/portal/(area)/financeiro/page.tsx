@@ -3,7 +3,6 @@ import { brl, competencia, data } from "@/lib/format";
 import type { Mensalidade } from "@/lib/tipos";
 import { SeloMensalidade } from "@/components/ui";
 
-export const instant = false;
 
 export default async function Financeiro() {
   const { supabase, associado } = await exigirAssociado();

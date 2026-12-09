@@ -3,7 +3,6 @@ import { exigirSuperadmin } from "@/lib/auth";
 import { formatarCnpj } from "@/lib/cnpj";
 import { Aviso, Titulo } from "@/components/ui";
 
-export const instant = false;
 
 export interface ClientePlataforma {
   id: string; nome: string; sigla: string | null; cnpj: string | null; ativo: boolean;

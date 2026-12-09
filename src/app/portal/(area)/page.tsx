@@ -6,7 +6,6 @@ import { ROTULO_STATUS } from "@/lib/tipos";
 import { caminho } from "@/lib/caminho";
 import { campanhaPendente } from "@/lib/recadastramento";
 
-export const instant = false;
 
 export default async function Carteirinha() {
   const { supabase, associado: a, entidade } = await exigirAssociado();

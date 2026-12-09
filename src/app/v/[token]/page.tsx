@@ -3,10 +3,9 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@supabase/supabase-js";
 import { data } from "@/lib/format";
-import { io } from "next/cache";
+import { connection } from "next/server";
 import { MODO_DEMO, SCHEMA } from "@/lib/demo/modo";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Validação de carteirinha", robots: { index: false, follow: false } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Página aberta ao escanear o QR Code. Mostra só nome, foto e situação (LGPD). */
 export default async function Validar({ params }: PageProps<"/v/[token]">) {
   const { token } = await params;
-  await io();
+  await connection();
   const anon = MODO_DEMO
     ? createAdminClient()
     : createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {

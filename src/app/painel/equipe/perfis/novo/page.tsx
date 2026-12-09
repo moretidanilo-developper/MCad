@@ -4,7 +4,6 @@ import type { Permissao } from "@/lib/permissoes";
 import { Titulo } from "@/components/ui";
 import { FormPerfil } from "../form-perfil";
 
-export const instant = false;
 
 export default async function NovoPerfil({ searchParams }: PageProps<"/painel/equipe/perfis/novo">) {
   const { supabase, entidade, perfil: meu } = await exigirEquipe("equipe.gerir");

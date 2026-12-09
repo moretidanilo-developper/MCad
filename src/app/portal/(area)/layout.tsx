@@ -3,7 +3,6 @@ import { exigirAssociado } from "@/lib/auth";
 import { aceitarTermo } from "../actions";
 import { caminho } from "@/lib/caminho";
 
-export const instant = false;
 
 /** Casca do portal com menu e verificação do termo de privacidade. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {

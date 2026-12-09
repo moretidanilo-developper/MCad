@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Cliente = SupabaseClient<any, any, any>;
 import { cookies } from "next/headers";
-import { io } from "next/cache";
+import { connection } from "next/server";
 import { MODO_DEMO, SCHEMA } from "@/lib/demo/modo";
 import { criarClienteDemo } from "@/lib/demo/cliente";
 
@@ -14,7 +14,7 @@ export async function createClient(): Promise<Cliente> {
 
   if (MODO_DEMO) {
     // O banco de demonstração é síncrono em memória: avisa o Next que há IO por pedido.
-    await io();
+    await connection();
     return criarClienteDemo({
       get: (n) => cookieStore.get(n)?.value,
       set: (n, v) => {

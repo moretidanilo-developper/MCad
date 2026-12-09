@@ -3,7 +3,6 @@ import { exigirEquipe } from "@/lib/auth";
 import { dataHora } from "@/lib/format";
 import { Titulo } from "@/components/ui";
 
-export const instant = false;
 
 const ACOES: Record<string, string> = {
   insert: "Criou", update: "Alterou", delete: "Excluiu", visualizacao: "Visualizou", exportacao: "Exportou",

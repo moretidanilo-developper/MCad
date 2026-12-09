@@ -5,7 +5,6 @@ import { brl } from "@/lib/format";
 import { ROTULO_STATUS, STATUS_FILIACAO } from "@/lib/tipos";
 import { Aviso, Titulo } from "@/components/ui";
 
-export const instant = false;
 
 export default async function Painel({ searchParams }: PageProps<"/painel">) {
   const { supabase, pode, entidade } = await exigirEquipe();

@@ -3,7 +3,6 @@ import { Titulo } from "@/components/ui";
 import { FormAssociado } from "../form-associado";
 import type { Empresa } from "@/lib/tipos";
 
-export const instant = false;
 
 export default async function NovoAssociado() {
   const { supabase, entidade } = await exigirEquipe("associados.criar");

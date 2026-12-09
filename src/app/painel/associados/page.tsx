@@ -6,7 +6,6 @@ import { ROTULO_STATUS, STATUS_FILIACAO, type Associado } from "@/lib/tipos";
 import { SeloStatus, Titulo } from "@/components/ui";
 import { caminho } from "@/lib/caminho";
 
-export const instant = false;
 const POR_PAGINA = 50;
 
 export default async function Associados({ searchParams }: PageProps<"/painel/associados">) {

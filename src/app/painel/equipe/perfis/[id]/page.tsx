@@ -6,7 +6,6 @@ import { Aviso, Titulo } from "@/components/ui";
 import { excluirPerfil } from "../../actions";
 import { FormPerfil } from "../form-perfil";
 
-export const instant = false;
 
 export default async function EditarPerfil({ params, searchParams }: PageProps<"/painel/equipe/perfis/[id]">) {
   const { id } = await params;

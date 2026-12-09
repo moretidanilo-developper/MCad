@@ -99,3 +99,13 @@ aprovar atualizações, tratar pedidos LGPD, gerenciar usuários, editar configu
 - QR Code mostra apenas nome, foto, número e situação. Nunca CPF ou dados financeiros.
 - Fotos em bucket privado, servidas por link temporário.
 - Associado aceita o termo de privacidade versionado, baixa os próprios dados e registra pedidos de exclusão/anonimização.
+
+## Publicação na Cloudflare (mdeploy.com.br/mcad)
+
+O app roda como Worker da Cloudflare via [OpenNext](https://opennext.js.org/cloudflare).
+
+- `wrangler.jsonc`: Worker `mcad`, rotas `mdeploy.com.br/mcad` e `mdeploy.com.br/mcad/*` (o restante do domínio continua no site atual).
+- `.env.production`: valores públicos usados no build (URL e chave publishable do Supabase, basePath, domínio).
+- Secrets do Worker (Cloudflare > Workers > mcad > Settings > Variables and Secrets): `SUPABASE_SECRET_KEY` e, opcionalmente, `SMTP_*` da plataforma.
+- Deploy manual: `npm run deploy`. Teste local no runtime da Cloudflare: `npm run preview`.
+- `cacheComponents` está desligado porque ainda não é suportado pelo OpenNext na Cloudflare.

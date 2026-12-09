@@ -7,7 +7,6 @@ import { Aviso, Titulo } from "@/components/ui";
 import { BotaoSituacao, FormEditarCliente, FormNovoAdministrador } from "../../forms";
 import type { ClientePlataforma } from "../../page";
 
-export const instant = false;
 
 export default async function Cliente({ params, searchParams }: PageProps<"/plataforma/clientes/[id]">) {
   const { supabase } = await exigirSuperadmin();

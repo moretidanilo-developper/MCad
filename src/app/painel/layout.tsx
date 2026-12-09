@@ -3,7 +3,6 @@ import { exigirEquipe } from "@/lib/auth";
 import { caminho } from "@/lib/caminho";
 
 // Área autenticada: não há casca estática útil antes de saber quem é o usuário.
-export const instant = false;
 
 export default async function PainelLayout({ children }: LayoutProps<"/painel">) {
   const { membro, entidade, perfil, pode } = await exigirEquipe();

@@ -4,7 +4,6 @@ import { TODAS_PERMISSOES } from "@/lib/permissoes";
 import { Titulo } from "@/components/ui";
 import { AbasEquipe } from "../abas";
 
-export const instant = false;
 
 export default async function Perfis() {
   const { supabase, entidade } = await exigirEquipe("equipe.gerir");

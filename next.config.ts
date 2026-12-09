@@ -5,8 +5,6 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/mcad";
 
 const nextConfig: NextConfig = {
   basePath,
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
@@ -18,3 +16,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Bindings da Cloudflare durante o `next dev`
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+initOpenNextCloudflareForDev();
