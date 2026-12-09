@@ -5,6 +5,7 @@ import type { Mensalidade, StatusFiliacao } from "@/lib/tipos";
 import { SeloMensalidade, SeloStatus, Titulo } from "@/components/ui";
 import { mudarSituacaoMensalidade } from "./actions";
 import { BotaoBaixa, FormGerar, FormInadimplencia } from "./cliente";
+import { caminho } from "@/lib/caminho";
 
 export const instant = false;
 
@@ -47,7 +48,7 @@ export default async function Mensalidades({ searchParams }: PageProps<"/painel/
 
   return (
     <>
-      <Titulo acoes={pode("mensalidades.exportar") && <a className="btn-secundario" href={`/painel/mensalidades/exportar?${params}`}>Exportar CSV</a>}>Mensalidades</Titulo>
+      <Titulo acoes={pode("mensalidades.exportar") && <a className="btn-secundario" href={caminho(`/painel/mensalidades/exportar?${params}`)}>Exportar CSV</a>}>Mensalidades</Titulo>
       <div className="grid gap-6 lg:grid-cols-4">
         <div className="space-y-4 lg:col-span-3">
           <div className="flex flex-wrap items-center gap-2">

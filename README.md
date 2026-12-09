@@ -24,20 +24,26 @@ Financeiro, Diretoria ou como um associado de exemplo. Os dados voltam ao origin
 3. Em Project Settings → Data API → **Exposed schemas**, adicione `mcad`.
 4. Em Authentication → Email Templates → **Magic Link**, inclua `{{ .Token }}` para o associado receber o código de 6 dígitos.
 5. Em Authentication → Multi-Factor, deixe **TOTP** habilitado (2FA obrigatório para a equipe).
-6. Crie `.env.local`:
+6. Em Authentication → URL Configuration → **Redirect URLs**, adicione `https://mdeploy.com.br/mcad/**` (não altere o Site URL, que é de outro sistema do mesmo projeto).
+7. Crie `.env.local`:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 SUPABASE_SECRET_KEY=sb_secret_...          # só no servidor
-NEXT_PUBLIC_SITE_URL=https://seu-dominio    # usado no QR Code e nos convites
+NEXT_PUBLIC_SITE_URL=https://mdeploy.com.br # só o domínio; usado no QR Code e nos convites
+# NEXT_PUBLIC_BASE_PATH=/mcad               # padrão; use "" para rodar na raiz do domínio
 ```
 
-7. Cadastre o sindicato e o primeiro administrador (o usuário precisa existir em Authentication → Users):
+O app roda no subcaminho `/mcad` (ex.: `http://localhost:3000/mcad` em desenvolvimento).
+
+8. Cadastre o sindicato e o primeiro administrador (o usuário precisa existir em Authentication → Users). Os perfis padrão (Administrador, Diretoria, Secretaria, Financeiro) são criados junto com o sindicato:
 
 ```sql
 insert into mcad.entidades (nome, sigla, valor_mensalidade_padrao) values ('Sindicato X', 'SINDX', 35) returning id;
-insert into mcad.membros_equipe (entidade_id, user_id, nome, papel) values ('<id da entidade>', '<id do usuário>', 'Nome', 'admin');
+insert into mcad.membros_equipe (entidade_id, user_id, nome, email, perfil_id)
+select '<id da entidade>', '<id do usuário>', 'Nome', 'email@exemplo.com', id
+from mcad.perfis_acesso where entidade_id = '<id da entidade>' and administrador;
 ```
 
 ## Onde está cada coisa

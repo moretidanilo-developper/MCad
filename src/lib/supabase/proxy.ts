@@ -2,12 +2,19 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_DEMO, MODO_DEMO } from "@/lib/demo/modo";
 
+function irPara(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone(); // mantém o basePath (/mcad)
+  url.pathname = pathname;
+  url.search = "";
+  return NextResponse.redirect(url);
+}
+
 function protegerRotas(request: NextRequest, logado: boolean) {
   const path = request.nextUrl.pathname;
   // Checagem otimista; a autorização real está no banco (RLS) e nas páginas.
-  if (!logado && path.startsWith("/painel")) return NextResponse.redirect(new URL("/entrar", request.url));
+  if (!logado && path.startsWith("/painel")) return irPara(request, "/entrar");
   if (!logado && path.startsWith("/portal") && !path.startsWith("/portal/entrar"))
-    return NextResponse.redirect(new URL("/portal/entrar", request.url));
+    return irPara(request, "/portal/entrar");
   return null;
 }
 

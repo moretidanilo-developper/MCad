@@ -4,6 +4,7 @@ import { formatarCpf } from "@/lib/cpf";
 import { aplicarFiltros, type Filtros } from "@/lib/filtros";
 import { ROTULO_STATUS, STATUS_FILIACAO, type Associado } from "@/lib/tipos";
 import { SeloStatus, Titulo } from "@/components/ui";
+import { caminho } from "@/lib/caminho";
 
 export const instant = false;
 const POR_PAGINA = 50;
@@ -36,7 +37,7 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
         acoes={
           <>
             {pode("associados.exportar") && (
-              <a href={`/painel/associados/exportar${qs({})}`} className="btn-secundario">Exportar CSV</a>
+              <a href={caminho(`/painel/associados/exportar${qs({})}`)} className="btn-secundario">Exportar CSV</a>
             )}
             {pode("associados.importar") && (
               <Link href="/painel/associados/importar" className="btn-secundario">Importar planilha</Link>

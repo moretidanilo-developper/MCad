@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { exigirAssociado } from "@/lib/auth";
 import { aceitarTermo } from "../actions";
+import { caminho } from "@/lib/caminho";
 
 export const instant = false;
 
@@ -33,7 +34,7 @@ export default async function PortalLayout({ children }: { children: React.React
             <p className="text-sm opacity-80">{entidade.sigla ?? entidade.nome}</p>
             <p className="font-semibold">Olá, {associado.nome.split(" ")[0]}</p>
           </div>
-          <form action="/sair?para=portal" method="post"><button className="text-sm underline-offset-2 hover:underline">Sair</button></form>
+          <form action={caminho("/sair?para=portal")} method="post"><button className="text-sm underline-offset-2 hover:underline">Sair</button></form>
         </div>
         {!precisaAceitar && (
           <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2" aria-label="Menu do portal">

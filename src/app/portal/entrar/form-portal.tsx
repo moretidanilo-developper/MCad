@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { enviarCodigo, verificarCodigo, type EstadoPortal } from "./actions";
 import { Aviso, Campo } from "@/components/ui";
+import { caminho } from "@/lib/caminho";
 
 function mascaraCpf(v: string) {
   const d = v.replace(/\D/g, "").slice(0, 11);
@@ -59,7 +60,7 @@ export function FormPortal() {
         {pendenteCodigo ? "Verificando…" : "Entrar"}
       </button>
       <p className="text-center text-sm text-slate-600">
-        Não recebeu? Confira o spam ou <a href="/portal/entrar" className="link">tente novamente</a>. Se seu e-mail mudou, procure a secretaria do sindicato.
+        Não recebeu? Confira o spam ou <a href={caminho("/portal/entrar")} className="link">tente novamente</a>. Se seu e-mail mudou, procure a secretaria do sindicato.
       </p>
     </form>
   );

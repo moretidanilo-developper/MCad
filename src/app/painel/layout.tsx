@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { exigirEquipe } from "@/lib/auth";
+import { caminho } from "@/lib/caminho";
 
 // Área autenticada: não há casca estática útil antes de saber quem é o usuário.
 export const instant = false;
@@ -24,7 +25,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
             <p className="font-semibold">{entidade.sigla ?? entidade.nome}</p>
             <p className="text-xs text-slate-500">{membro.nome} · {perfil.nome}</p>
           </div>
-          <form action="/sair" method="post">
+          <form action={caminho("/sair")} method="post">
             <button className="btn-secundario">Sair</button>
           </form>
         </div>

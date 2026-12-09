@@ -8,6 +8,7 @@ import { Aviso, SeloMensalidade, SeloStatus, Titulo } from "@/components/ui";
 import { FormAssociado } from "../form-associado";
 import { renovarCarteirinha } from "../actions";
 import { FormFoto, FormStatus } from "./acoes-cliente";
+import { caminho } from "@/lib/caminho";
 
 export const instant = false;
 
@@ -70,7 +71,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
                 <dt className="text-slate-500">Validade</dt><dd>{data(associado.carteirinha_validade)}</dd>
               </dl>
             </div>
-            <p className="mt-3 text-sm"><a className="link" href={`/v/${associado.carteirinha_token}`} target="_blank">Ver página de validação (QR Code)</a></p>
+            <p className="mt-3 text-sm"><a className="link" href={caminho(`/v/${associado.carteirinha_token}`)} target="_blank">Ver página de validação (QR Code)</a></p>
             {pode("carteirinha.gerir") && (
               <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
                 <FormFoto id={id} />

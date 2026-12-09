@@ -1,5 +1,5 @@
 "use server";
-import { headers } from "next/headers";
+import { urlPublica } from "@/lib/qr";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/auth";
@@ -18,14 +18,12 @@ export async function convidarUsuario(_: Resultado, form: FormData): Promise<Res
   if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { erro: "Informe nome e e-mail válidos." };
   if (!perfil_id) return { erro: "Escolha o perfil de acesso." };
 
-  const h = await headers();
-  const origem = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const admin = createAdminClient();
 
   // A pessoa pode já ter conta (ex.: usa outro sistema no mesmo projeto)
   let userId: string | undefined;
   const { data: convite, error } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo: `${origem}/auth/confirmar`,
+    redirectTo: await urlPublica("/auth/confirmar"),
     data: { nome },
   });
   if (convite?.user) userId = convite.user.id;

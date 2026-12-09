@@ -3,6 +3,7 @@ import { exigirAssociado } from "@/lib/auth";
 import { data } from "@/lib/format";
 import { qrValidacao } from "@/lib/qr";
 import { ROTULO_STATUS } from "@/lib/tipos";
+import { caminho } from "@/lib/caminho";
 
 export const instant = false;
 
@@ -54,7 +55,7 @@ export default async function Carteirinha() {
         <p className="text-center text-sm text-slate-600">Para incluir sua foto, envie uma foto 3x4 para a secretaria do sindicato.</p>
       )}
       {a.status === "inadimplente" && (
-        <p className="text-center text-sm text-amber-800">Há mensalidades em atraso. Veja em <a className="link" href="/portal/financeiro">Mensalidades</a>.</p>
+        <p className="text-center text-sm text-amber-800">Há mensalidades em atraso. Veja em <a className="link" href={caminho("/portal/financeiro")}>Mensalidades</a>.</p>
       )}
     </div>
   );
