@@ -6,7 +6,7 @@ import type { Empresa } from "@/lib/tipos";
 export const instant = false;
 
 export default async function NovoAssociado() {
-  const { supabase, entidade } = await exigirEquipe(["admin", "secretaria"]);
+  const { supabase, entidade } = await exigirEquipe("associados.criar");
   const { data: empresas } = await supabase.from("empresas").select("id, nome, cnpj").eq("entidade_id", entidade.id).order("nome");
   return (
     <>

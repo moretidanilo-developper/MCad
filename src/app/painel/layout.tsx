@@ -1,20 +1,19 @@
 import Link from "next/link";
-import { exigirEquipe, pode } from "@/lib/auth";
-import { ROTULO_PAPEL } from "@/lib/tipos";
+import { exigirEquipe } from "@/lib/auth";
 
 // Área autenticada: não há casca estática útil antes de saber quem é o usuário.
 export const instant = false;
 
 export default async function PainelLayout({ children }: LayoutProps<"/painel">) {
-  const { membro, entidade } = await exigirEquipe();
-  const p = membro.papel;
+  const { membro, entidade, perfil, pode } = await exigirEquipe();
   const links = [
     { href: "/painel", rotulo: "Início", ok: true },
-    { href: "/painel/associados", rotulo: "Associados", ok: true },
-    { href: "/painel/solicitacoes", rotulo: "Solicitações", ok: pode.editarCadastro(p) },
-    { href: "/painel/mensalidades", rotulo: "Mensalidades", ok: pode.verFinanceiro(p) },
-    { href: "/painel/equipe", rotulo: "Equipe e configurações", ok: pode.admin(p) },
-    { href: "/painel/auditoria", rotulo: "Auditoria", ok: pode.admin(p) },
+    { href: "/painel/associados", rotulo: "Associados", ok: pode("associados.ver") },
+    { href: "/painel/solicitacoes", rotulo: "Solicitações", ok: pode("solicitacoes.ver") || pode("lgpd.tratar") },
+    { href: "/painel/mensalidades", rotulo: "Mensalidades", ok: pode("mensalidades.ver") },
+    { href: "/painel/equipe", rotulo: "Usuários e perfis", ok: pode("equipe.gerir") },
+    { href: "/painel/configuracoes", rotulo: "Configurações", ok: pode("configuracoes.editar") },
+    { href: "/painel/auditoria", rotulo: "Auditoria", ok: pode("auditoria.ver") },
   ].filter((l) => l.ok);
 
   return (
@@ -23,7 +22,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
           <div>
             <p className="font-semibold">{entidade.sigla ?? entidade.nome}</p>
-            <p className="text-xs text-slate-500">{membro.nome} · {ROTULO_PAPEL[p]}</p>
+            <p className="text-xs text-slate-500">{membro.nome} · {perfil.nome}</p>
           </div>
           <form action="/sair" method="post">
             <button className="btn-secundario">Sair</button>

@@ -1,4 +1,3 @@
-export type Papel = "admin" | "diretoria" | "secretaria" | "financeiro";
 export type StatusFiliacao = "ativo" | "inadimplente" | "desfiliado" | "aposentado";
 export type StatusMensalidade = "aberta" | "paga" | "cancelada";
 
@@ -11,12 +10,6 @@ export const ROTULO_STATUS: Record<StatusFiliacao, string> = {
   aposentado: "Aposentado",
 };
 
-export const ROTULO_PAPEL: Record<Papel, string> = {
-  admin: "Administrador",
-  diretoria: "Diretoria",
-  secretaria: "Secretaria",
-  financeiro: "Financeiro",
-};
 
 export interface Entidade {
   id: string;

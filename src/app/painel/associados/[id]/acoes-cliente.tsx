@@ -20,7 +20,7 @@ export function FormStatus({ id, atual, podeDesfiliar }: { id: string; atual: St
       <Campo rotulo="Motivo *">
         <input name="motivo" required className="campo" placeholder="Ex.: pedido do associado, aposentadoria" />
       </Campo>
-      {!podeDesfiliar && <p className="text-xs text-slate-500">Desfiliação só pode ser feita pela diretoria.</p>}
+      {!podeDesfiliar && <p className="text-xs text-slate-500">Seu perfil não pode desfiliar. Peça a quem tem essa permissão.</p>}
       <ResultadoForm estado={estado} />
       <button className="btn-secundario w-full" disabled={pendente}>Alterar situação</button>
     </form>

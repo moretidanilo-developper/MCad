@@ -55,6 +55,17 @@ insert into mcad.membros_equipe (entidade_id, user_id, nome, papel) values ('<id
 | Banco: tabelas, RLS, funções | `supabase/migrations` |
 | Modo demonstração | `src/lib/demo` |
 
+## Usuários e permissões
+
+Cada usuário da equipe tem um **perfil de acesso**. O perfil define, área por área, o que a pessoa pode
+fazer (ver, cadastrar, editar, importar, exportar, alterar situação, desfiliar, gerar cobranças, dar baixa,
+aprovar atualizações, tratar pedidos LGPD, gerenciar usuários, editar configurações, ver auditoria).
+
+- Todo sindicato novo já nasce com os perfis Administrador, Diretoria, Secretaria e Financeiro, que podem ser editados.
+- Perfis novos podem ser criados do zero ou copiados de outro.
+- Perfil **Administrador** tem acesso total. Só administradores criam ou concedem esse perfil, e o sistema não deixa o sindicato ficar sem nenhum administrador ativo.
+- As permissões valem no banco (RLS), não só nas telas. O catálogo fica em `src/lib/permissoes.ts` e na função `mcad.catalogo_permissoes()`.
+
 ## Segurança e LGPD
 
 - Regras de acesso por perfil no próprio banco (RLS); a equipe só acessa dados com 2FA verificado (`aal2`).

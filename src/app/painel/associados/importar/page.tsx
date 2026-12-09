@@ -6,7 +6,7 @@ import { FormImportar } from "./form-importar";
 export const instant = false;
 
 export default async function Importar() {
-  await exigirEquipe(["admin", "secretaria"]);
+  await exigirEquipe("associados.importar");
   return (
     <>
       <Titulo acoes={<Link href="/painel/associados" className="btn-secundario">Voltar</Link>}>Importar planilha</Titulo>

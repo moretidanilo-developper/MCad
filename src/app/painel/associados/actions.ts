@@ -47,8 +47,8 @@ async function empresaPorNome(supabase: Awaited<ReturnType<typeof exigirEquipe>>
 }
 
 export async function salvarAssociado(_: Resultado, form: FormData): Promise<Resultado> {
-  const { supabase, entidade } = await exigirEquipe(["admin", "secretaria"]);
   const id = vazio(form.get("id"));
+  const { supabase, entidade } = await exigirEquipe(id ? "associados.editar" : "associados.criar");
   const dados = lerCadastro(form);
 
   if (dados.nome.length < 3) return { erro: "Informe o nome completo." };
@@ -77,7 +77,7 @@ export async function salvarAssociado(_: Resultado, form: FormData): Promise<Res
 }
 
 export async function alterarStatus(_: Resultado, form: FormData): Promise<Resultado> {
-  const { supabase } = await exigirEquipe();
+  const { supabase } = await exigirEquipe("situacao.alterar");
   const id = String(form.get("id"));
   const { error } = await supabase.rpc("alterar_status", {
     p_associado: id,
@@ -90,7 +90,7 @@ export async function alterarStatus(_: Resultado, form: FormData): Promise<Resul
 }
 
 export async function enviarFoto(_: Resultado, form: FormData): Promise<Resultado> {
-  const { supabase, entidade } = await exigirEquipe(["admin", "secretaria"]);
+  const { supabase, entidade } = await exigirEquipe("carteirinha.gerir");
   const id = String(form.get("id"));
   const foto = form.get("foto");
   if (!(foto instanceof File) || foto.size === 0) return { erro: "Escolha uma foto." };
@@ -101,19 +101,14 @@ export async function enviarFoto(_: Resultado, form: FormData): Promise<Resultad
   const caminho = `${entidade.id}/${id}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(caminho, foto, { upsert: true, contentType: foto.type });
   if (error) return { erro: "Não foi possível enviar a foto." };
-  await supabase.from("associados").update({ foto_path: caminho }).eq("id", id);
+  await supabase.rpc("atualizar_carteirinha", { p_associado: id, p_foto_path: caminho, p_renovar: false });
   revalidatePath(`/painel/associados/${id}`);
   return { ok: true, msg: "Foto atualizada." };
 }
 
 export async function renovarCarteirinha(form: FormData) {
-  const { supabase, entidade } = await exigirEquipe(["admin", "secretaria"]);
+  const { supabase } = await exigirEquipe("carteirinha.gerir");
   const id = String(form.get("id"));
-  const validade = new Date();
-  validade.setMonth(validade.getMonth() + entidade.validade_carteirinha_meses);
-  await supabase
-    .from("associados")
-    .update({ carteirinha_validade: validade.toISOString().slice(0, 10), carteirinha_token: crypto.randomUUID() })
-    .eq("id", id);
+  await supabase.rpc("atualizar_carteirinha", { p_associado: id, p_foto_path: null, p_renovar: true });
   revalidatePath(`/painel/associados/${id}`);
 }

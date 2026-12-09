@@ -1,7 +1,7 @@
 import { BUCKET_FOTOS } from "@/lib/demo/modo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { exigirEquipe, pode } from "@/lib/auth";
+import { exigirEquipe } from "@/lib/auth";
 import { brl, competencia, data, dataHora } from "@/lib/format";
 import { ROTULO_STATUS, type Associado, type Empresa, type Mensalidade, type StatusFiliacao } from "@/lib/tipos";
 import { Aviso, SeloMensalidade, SeloStatus, Titulo } from "@/components/ui";
@@ -14,7 +14,7 @@ export const instant = false;
 export default async function DetalheAssociado({ params, searchParams }: PageProps<"/painel/associados/[id]">) {
   const { id } = await params;
   const { novo } = await searchParams;
-  const { supabase, entidade, membro } = await exigirEquipe();
+  const { supabase, entidade, pode } = await exigirEquipe("associados.ver");
 
   const { data: a } = await supabase.from("associados").select("*").eq("id", id).maybeSingle();
   if (!a) notFound();
@@ -25,7 +25,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
     p_entidade: entidade.id, p_acao: "visualizacao", p_tabela: "associados", p_registro: id,
   });
 
-  const verFin = pode.verFinanceiro(membro.papel);
+  const verFin = pode("mensalidades.ver");
   const [{ data: empresas }, { data: historico }, mens, foto] = await Promise.all([
     supabase.from("empresas").select("id, nome, cnpj").eq("entidade_id", entidade.id).order("nome"),
     supabase.from("historico_status").select("*").eq("associado_id", id).order("alterado_em", { ascending: false }),
@@ -49,7 +49,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
           <FormAssociado
             associado={associado}
             empresas={(empresas ?? []) as Empresa[]}
-            somenteLeitura={!pode.editarCadastro(membro.papel)}
+            somenteLeitura={!pode("associados.editar")}
             valorPadrao={Number(entidade.valor_mensalidade_padrao)}
           />
         </div>
@@ -71,7 +71,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
               </dl>
             </div>
             <p className="mt-3 text-sm"><a className="link" href={`/v/${associado.carteirinha_token}`} target="_blank">Ver página de validação (QR Code)</a></p>
-            {pode.editarCadastro(membro.papel) && (
+            {pode("carteirinha.gerir") && (
               <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
                 <FormFoto id={id} />
                 <form action={renovarCarteirinha}>
@@ -84,7 +84,11 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
 
           <section className="cartao">
             <h2 className="mb-3 font-semibold">Situação de filiação</h2>
-            <FormStatus id={id} atual={associado.status} podeDesfiliar={pode.desfiliar(membro.papel)} />
+            {pode("situacao.alterar") ? (
+              <FormStatus id={id} atual={associado.status} podeDesfiliar={pode("situacao.desfiliar")} />
+            ) : (
+              <p className="text-sm text-slate-600">Situação atual: <SeloStatus status={associado.status} /></p>
+            )}
             <h3 className="mb-2 mt-5 text-sm font-semibold text-slate-700">Histórico</h3>
             <ol className="space-y-2 text-sm">
               {(historico ?? []).map((h) => (

@@ -15,7 +15,7 @@ const novoId = () => crypto.randomUUID();
 export type PerfilDemo = keyof typeof USUARIOS_EQUIPE | "associado";
 
 // Relações usadas nos selects aninhados: nome da tabela -> coluna de ligação
-const FK: Record<string, string> = { empresas: "empresa_id", associados: "associado_id", termos_privacidade: "termo_id" };
+const FK: Record<string, string> = { empresas: "empresa_id", associados: "associado_id", termos_privacidade: "termo_id", perfis_acesso: "perfil_id" };
 
 function dividir(sel: string) {
   const partes: string[] = [];
@@ -50,7 +50,7 @@ class Consulta implements PromiseLike<any> {
   private filtros: ((l: Linha) => boolean)[] = [];
   private ordem: [string, boolean][] = [];
   private faixa?: [number, number];
-  private modo: "select" | "insert" | "update" | "upsert" = "select";
+  private modo: "select" | "insert" | "update" | "upsert" | "delete" = "select";
   private dadosEscrita?: Linha | Linha[];
   private sel = "*";
   private retornar = false;
@@ -70,6 +70,7 @@ class Consulta implements PromiseLike<any> {
   }
   insert(d: Linha | Linha[]) { this.modo = "insert"; this.dadosEscrita = d; return this; }
   update(d: Linha) { this.modo = "update"; this.dadosEscrita = d; return this; }
+  delete() { this.modo = "delete"; return this; }
   upsert(d: Linha, o?: { onConflict?: string }) { this.modo = "upsert"; this.dadosEscrita = d; this.conflito = o?.onConflict; return this; }
   eq(c: string, v: any) { this.filtros.push((l) => String(l[c]) === String(v)); return this; }
   neq(c: string, v: any) { this.filtros.push((l) => String(l[c]) !== String(v)); return this; }
@@ -108,8 +109,22 @@ class Consulta implements PromiseLike<any> {
       return this.resultado(gravados);
     }
 
+    if (this.modo === "delete") {
+      const alvo = tab.filter(casa);
+      banco()[this.tabela] = tab.filter((l) => !alvo.includes(l));
+      return this.resultado(alvo);
+    }
+
     if (this.modo === "update") {
       const alvo = tab.filter(casa);
+      if (this.tabela === "membros_equipe" || this.tabela === "perfis_acesso") {
+        // Imita a regra do banco: o sindicato não pode ficar sem administrador ativo
+        const b = banco();
+        const simulado = b.membros_equipe.map((m) => (alvo.includes(m) ? { ...m, ...this.dadosEscrita } : m));
+        const perfis = b.perfis_acesso.map((p) => (alvo.includes(p) ? { ...p, ...this.dadosEscrita } : p));
+        const temAdmin = simulado.some((m) => m.ativo && perfis.find((p) => p.id === m.perfil_id)?.administrador);
+        if (!temAdmin) return { data: null, error: { message: "O sindicato precisa ter pelo menos um administrador ativo" } };
+      }
       for (const l of alvo) {
         const antes = { ...l };
         Object.assign(l, this.dadosEscrita, this.tabela === "associados" ? { atualizado_em: new Date().toISOString() } : {});
@@ -204,18 +219,37 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
   };
   const b = banco();
   const meuAssociado = () => b.associados.find((a) => a.user_id === ctx.userId());
+  const pode = (perm: string) => {
+    const m = b.membros_equipe.find((x) => x.user_id === ctx.userId() && x.ativo);
+    const p = m && b.perfis_acesso.find((x) => x.id === m.perfil_id);
+    return !!p && (p.administrador || p.permissoes.includes(perm));
+  };
+  const exigir = (perm: string, msg = "Sem permissão") => { if (!pode(perm)) throw new Error(msg); };
 
   const rpcs: Record<string, (a: any) => any> = {
     registrar_acesso: (a) => { b.auditoria.push({ id: b.auditoria.length + 1, entidade_id: a.p_entidade, user_id: ctx.userId(), acao: a.p_acao, tabela: a.p_tabela, registro_id: a.p_registro, detalhes: a.p_detalhes ?? null, ip: null, criado_em: new Date().toISOString() }); return null; },
     alterar_status: async (a) => {
+      exigir("situacao.alterar", "Sem permissão para alterar a situação");
+      if (a.p_status === "desfiliado") exigir("situacao.desfiliar", "Seu perfil não tem permissão para desfiliar");
       if (!a.p_motivo?.trim()) throw new Error("Informe o motivo");
-      if (a.p_status === "desfiliado" && !["admin", "diretoria"].includes(ctx.perfil()!)) throw new Error("Desfiliação precisa ser aprovada pela diretoria");
       ctx.motivo = a.p_motivo;
       await new Consulta("associados", ctx).update({ status: a.p_status }).eq("id", a.p_associado);
       ctx.motivo = undefined;
       return null;
     },
+    atualizar_carteirinha: async (a) => {
+      exigir("carteirinha.gerir");
+      const as = b.associados.find((x) => x.id === a.p_associado);
+      const v = new Date();
+      v.setMonth(v.getMonth() + b.entidades[0].validade_carteirinha_meses);
+      const patch: Record<string, unknown> = {};
+      if (a.p_foto_path) patch.foto_path = a.p_foto_path;
+      if (a.p_renovar) Object.assign(patch, { carteirinha_validade: v.toISOString().slice(0, 10), carteirinha_token: novoId() });
+      if (as) await new Consulta("associados", ctx).update(patch).eq("id", as.id);
+      return null;
+    },
     gerar_mensalidades: (a) => {
+      exigir("mensalidades.gerar");
       const ent = b.entidades[0];
       const comp = a.p_competencia.slice(0, 8) + "01";
       let n = 0;
@@ -228,6 +262,7 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       return n;
     },
     atualizar_inadimplencia: async () => {
+      exigir("situacao.alterar");
       const n = b.entidades[0].meses_para_inadimplencia;
       const hoje = new Date().toISOString().slice(0, 10);
       const vencidas = (id: string) => b.mensalidades.filter((m) => m.associado_id === id && m.status === "aberta" && m.vencimento < hoje).length;
@@ -263,6 +298,7 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       return "ok";
     },
     revisar_solicitacao: async (a) => {
+      exigir("solicitacoes.aprovar");
       const s = b.solicitacoes_alteracao.find((x) => x.id === a.p_id);
       if (!s) throw new Error("Solicitação não encontrada");
       if (a.p_aprovar) {

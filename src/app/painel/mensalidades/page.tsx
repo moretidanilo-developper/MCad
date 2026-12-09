@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirEquipe, pode } from "@/lib/auth";
+import { exigirEquipe } from "@/lib/auth";
 import { brl, competencia as fmtComp, data } from "@/lib/format";
 import type { Mensalidade, StatusFiliacao } from "@/lib/tipos";
 import { SeloMensalidade, SeloStatus, Titulo } from "@/components/ui";
@@ -11,12 +11,14 @@ export const instant = false;
 type Linha = Mensalidade & { associados: { id: string; nome: string; numero: number; status: StatusFiliacao } };
 
 export default async function Mensalidades({ searchParams }: PageProps<"/painel/mensalidades">) {
-  const { supabase, entidade, membro } = await exigirEquipe(["admin", "diretoria", "financeiro"]);
+  const { supabase, entidade, pode } = await exigirEquipe("mensalidades.ver");
   const sp = (await searchParams) as Record<string, string | undefined>;
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   const filtro = sp.filtro ?? (sp.associado ? "todas" : "competencia");
   const comp = /^\d{4}-\d{2}$/.test(sp.competencia ?? "") ? sp.competencia! : hoje.slice(0, 7);
-  const gerir = pode.gerirFinanceiro(membro.papel);
+  const gerar = pode("mensalidades.gerar");
+  const gerir = pode("mensalidades.baixar");
+  const inadimplencia = pode("situacao.alterar");
 
   let q = supabase
     .from("mensalidades")
@@ -45,7 +47,7 @@ export default async function Mensalidades({ searchParams }: PageProps<"/painel/
 
   return (
     <>
-      <Titulo acoes={<a className="btn-secundario" href={`/painel/mensalidades/exportar?${params}`}>Exportar CSV</a>}>Mensalidades</Titulo>
+      <Titulo acoes={pode("mensalidades.exportar") && <a className="btn-secundario" href={`/painel/mensalidades/exportar?${params}`}>Exportar CSV</a>}>Mensalidades</Titulo>
       <div className="grid gap-6 lg:grid-cols-4">
         <div className="space-y-4 lg:col-span-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -105,17 +107,19 @@ export default async function Mensalidades({ searchParams }: PageProps<"/painel/
             </table>
           </div>
         </div>
-        {gerir && (
+        {(gerar || inadimplencia) && (
           <aside className="space-y-4">
-            <div className="cartao space-y-2">
-              <h2 className="font-semibold">Gerar cobrança</h2>
-              <p className="text-xs text-slate-500">
-                Cria uma mensalidade para cada associado ativo ou inadimplente não isento, com vencimento no dia {entidade.dia_vencimento}. Pode
-                rodar de novo sem duplicar.
-              </p>
-              <FormGerar competencia={comp} />
-            </div>
-            <div className="cartao"><FormInadimplencia meses={entidade.meses_para_inadimplencia} /></div>
+            {gerar && (
+              <div className="cartao space-y-2">
+                <h2 className="font-semibold">Gerar cobrança</h2>
+                <p className="text-xs text-slate-500">
+                  Cria uma mensalidade para cada associado ativo ou inadimplente não isento, com vencimento no dia {entidade.dia_vencimento}. Pode
+                  rodar de novo sem duplicar.
+                </p>
+                <FormGerar competencia={comp} />
+              </div>
+            )}
+            {inadimplencia && <div className="cartao"><FormInadimplencia meses={entidade.meses_para_inadimplencia} /></div>}
           </aside>
         )}
       </div>

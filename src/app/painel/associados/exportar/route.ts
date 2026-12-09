@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { exigirEquipe, pode } from "@/lib/auth";
+import { exigirEquipe } from "@/lib/auth";
 import { formatarCpf } from "@/lib/cpf";
 import { data as fmtData, telefone } from "@/lib/format";
 import { ROTULO_STATUS, type Associado } from "@/lib/tipos";
@@ -11,8 +11,7 @@ const csv = (v: unknown) => {
 };
 
 export async function GET(request: NextRequest) {
-  const { supabase, entidade, membro } = await exigirEquipe();
-  if (!pode.exportar(membro.papel)) return new NextResponse("Sem permissão", { status: 403 });
+  const { supabase, entidade } = await exigirEquipe("associados.exportar");
 
   const filtros = Object.fromEntries(request.nextUrl.searchParams);
   const base = supabase.from("associados").select("*, empresas(nome)").eq("entidade_id", entidade.id);

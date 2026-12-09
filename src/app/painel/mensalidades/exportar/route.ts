@@ -9,7 +9,7 @@ const csv = (v: unknown) => {
 };
 
 export async function GET(request: NextRequest) {
-  const { supabase, entidade } = await exigirEquipe(["admin", "diretoria", "financeiro"]);
+  const { supabase, entidade } = await exigirEquipe("mensalidades.exportar");
   const sp = request.nextUrl.searchParams;
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   const filtro = sp.get("filtro") ?? "competencia";

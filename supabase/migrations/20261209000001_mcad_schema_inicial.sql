@@ -11,7 +11,6 @@ create schema if not exists mcad;
 grant usage on schema mcad to anon, authenticated, service_role;
 
 -- ---------- Tipos ----------
-create type mcad.papel_equipe as enum ('admin', 'diretoria', 'secretaria', 'financeiro');
 create type mcad.status_filiacao as enum ('ativo', 'inadimplente', 'desfiliado', 'aposentado');
 create type mcad.status_mensalidade as enum ('aberta', 'paga', 'cancelada');
 create type mcad.status_solicitacao as enum ('pendente', 'aprovada', 'rejeitada');
@@ -30,13 +29,28 @@ create table mcad.entidades (
   criado_em timestamptz not null default now()
 );
 
--- ---------- Equipe interna ----------
+-- ---------- Perfis de acesso (permissões configuráveis) ----------
+-- permissoes: lista de chaves "modulo.acao" (ver src/lib/permissoes.ts).
+-- administrador = true libera tudo e não pode ficar sem ninguém ativo.
+create table mcad.perfis_acesso (
+  id uuid primary key default gen_random_uuid(),
+  entidade_id uuid not null references mcad.entidades(id) on delete cascade,
+  nome text not null,
+  descricao text,
+  administrador boolean not null default false,
+  permissoes text[] not null default '{}',
+  criado_em timestamptz not null default now(),
+  unique (entidade_id, nome)
+);
+
+-- ---------- Equipe interna (usuários) ----------
 create table mcad.membros_equipe (
   id uuid primary key default gen_random_uuid(),
   entidade_id uuid not null references mcad.entidades(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   nome text not null,
-  papel mcad.papel_equipe not null,
+  perfil_id uuid not null references mcad.perfis_acesso(id) on delete restrict,
+  email text,
   ativo boolean not null default true,
   criado_em timestamptz not null default now(),
   unique (entidade_id, user_id)
@@ -205,25 +219,27 @@ language sql stable set search_path = '' as $$
   select coalesce((auth.jwt() ->> 'aal') = 'aal2', false)
 $$;
 
-create or replace function mcad.papel_em(p_entidade uuid) returns mcad.papel_equipe
+-- Usuário ativo da equipe desta entidade (sem exigir 2FA: usado para ler o próprio vínculo)
+create or replace function mcad.membro_de(p_entidade uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select m.papel from mcad.membros_equipe m
-  where m.entidade_id = p_entidade and m.user_id = auth.uid() and m.ativo
+  select exists (select 1 from mcad.membros_equipe m
+                 where m.entidade_id = p_entidade and m.user_id = auth.uid() and m.ativo)
 $$;
 
--- Usuário interno com um dos papéis informados (e 2FA ativo)
-create or replace function mcad.tem_papel(p_entidade uuid, p_papeis mcad.papel_equipe[])
-returns boolean language sql stable security definer set search_path = '' as $$
-  select mcad.mfa_ok() and exists (
-    select 1 from mcad.membros_equipe m
-    where m.entidade_id = p_entidade and m.user_id = auth.uid()
-      and m.ativo and m.papel = any(p_papeis)
-  )
-$$;
-
+-- Usuário da equipe com 2FA ativo
 create or replace function mcad.eh_equipe(p_entidade uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select mcad.tem_papel(p_entidade, array['admin','diretoria','secretaria','financeiro']::mcad.papel_equipe[])
+  select mcad.mfa_ok() and mcad.membro_de(p_entidade)
+$$;
+
+-- Usuário da equipe (com 2FA) cujo perfil tem a permissão, ou é administrador
+create or replace function mcad.tem_permissao(p_entidade uuid, p_permissao text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select mcad.mfa_ok() and exists (
+    select 1 from mcad.membros_equipe m join mcad.perfis_acesso p on p.id = m.perfil_id
+    where m.entidade_id = p_entidade and m.user_id = auth.uid() and m.ativo
+      and (p.administrador or p_permissao = any(p.permissoes))
+  )
 $$;
 
 create or replace function mcad.meu_associado_id() returns uuid
@@ -307,23 +323,131 @@ create trigger auditoria_membros after insert or update or delete on mcad.membro
 for each row execute function mcad.tg_auditoria();
 
 -- =============================================================
+-- Perfis de acesso: catálogo, perfis padrão e proteções
+-- =============================================================
+
+-- Mantenha igual a src/lib/permissoes.ts
+create or replace function mcad.catalogo_permissoes() returns text[]
+language sql immutable set search_path = '' as $$
+  select array[
+    'associados.ver','associados.criar','associados.editar','associados.importar','associados.exportar',
+    'situacao.alterar','situacao.desfiliar','carteirinha.gerir',
+    'solicitacoes.ver','solicitacoes.aprovar',
+    'mensalidades.ver','mensalidades.gerar','mensalidades.baixar','mensalidades.exportar',
+    'lgpd.tratar','equipe.gerir','configuracoes.editar','auditoria.ver'
+  ]
+$$;
+
+alter table mcad.perfis_acesso add constraint permissoes_conhecidas
+  check (permissoes <@ mcad.catalogo_permissoes());
+
+create or replace function mcad.sou_administrador(p_entidade uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from mcad.membros_equipe m join mcad.perfis_acesso p on p.id = m.perfil_id
+    where m.entidade_id = p_entidade and m.user_id = auth.uid() and m.ativo and p.administrador
+  )
+$$;
+
+-- Só administradores criam/alteram perfis de administrador ou dão esse perfil a alguém
+create or replace function mcad.tg_proteger_admin() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_admin boolean;
+begin
+  if auth.uid() is null then return new; end if;  -- scripts/manutenção
+  if tg_table_name = 'perfis_acesso' then
+    v_admin := new.administrador or (tg_op = 'UPDATE' and old.administrador);
+  else
+    select p.administrador into v_admin from mcad.perfis_acesso p where p.id = new.perfil_id;
+    if tg_op = 'UPDATE' and not v_admin then
+      select p.administrador into v_admin from mcad.perfis_acesso p where p.id = old.perfil_id;
+    end if;
+  end if;
+  if v_admin and not mcad.sou_administrador(new.entidade_id) then
+    raise exception 'Só um administrador pode conceder ou alterar acesso de administrador';
+  end if;
+  return new;
+end $$;
+
+create trigger perfis_proteger_admin before insert or update on mcad.perfis_acesso
+for each row execute function mcad.tg_proteger_admin();
+create trigger membros_proteger_admin before insert or update on mcad.membros_equipe
+for each row execute function mcad.tg_proteger_admin();
+
+-- Cada sindicato precisa manter pelo menos um administrador ativo
+create or replace function mcad.tg_ultimo_admin() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_ent uuid := coalesce(new.entidade_id, old.entidade_id);
+begin
+  if exists (select 1 from mcad.membros_equipe m where m.entidade_id = v_ent)
+     and not exists (
+       select 1 from mcad.membros_equipe m join mcad.perfis_acesso p on p.id = m.perfil_id
+       where m.entidade_id = v_ent and m.ativo and p.administrador) then
+    raise exception 'O sindicato precisa ter pelo menos um administrador ativo';
+  end if;
+  return null;
+end $$;
+
+create constraint trigger membros_ultimo_admin after update or delete on mcad.membros_equipe
+deferrable initially deferred for each row execute function mcad.tg_ultimo_admin();
+create constraint trigger perfis_ultimo_admin after update on mcad.perfis_acesso
+deferrable initially deferred for each row execute function mcad.tg_ultimo_admin();
+
+-- Perfis padrão para cada sindicato novo (editáveis depois)
+create or replace function mcad.tg_perfis_padrao() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into mcad.perfis_acesso (entidade_id, nome, descricao, administrador, permissoes) values
+    (new.id, 'Administrador', 'Acesso total, inclusive usuários e permissões', true, mcad.catalogo_permissoes()),
+    (new.id, 'Diretoria', 'Consulta tudo, aprova desfiliações e exporta relatórios', false,
+      array['associados.ver','associados.exportar','situacao.alterar','situacao.desfiliar','mensalidades.ver','mensalidades.exportar','solicitacoes.ver']),
+    (new.id, 'Secretaria', 'Cadastra e mantém associados, valida atualizações do portal', false,
+      array['associados.ver','associados.criar','associados.editar','associados.importar','associados.exportar','situacao.alterar','carteirinha.gerir','solicitacoes.ver','solicitacoes.aprovar']),
+    (new.id, 'Financeiro', 'Gera cobranças, dá baixa em pagamentos e acompanha inadimplência', false,
+      array['associados.ver','situacao.alterar','mensalidades.ver','mensalidades.gerar','mensalidades.baixar','mensalidades.exportar']);
+  return new;
+end $$;
+
+create trigger entidades_perfis_padrao after insert on mcad.entidades
+for each row execute function mcad.tg_perfis_padrao();
+
+create trigger auditoria_perfis after insert or update or delete on mcad.perfis_acesso
+for each row execute function mcad.tg_auditoria();
+
+-- =============================================================
 -- RPCs de negócio
 -- =============================================================
 
 -- Altera status com motivo (secretaria/admin; desfiliação exige diretoria/admin)
 create or replace function mcad.alterar_status(p_associado uuid, p_status mcad.status_filiacao, p_motivo text)
-returns void language plpgsql security invoker set search_path = '' as $$
+returns void language plpgsql security definer set search_path = '' as $$
 declare v_ent uuid;
 begin
   select entidade_id into v_ent from mcad.associados where id = p_associado;
   if v_ent is null then raise exception 'Associado não encontrado'; end if;
-  if p_status = 'desfiliado' and not mcad.tem_papel(v_ent, array['admin','diretoria']::mcad.papel_equipe[]) then
-    raise exception 'Desfiliação precisa ser aprovada pela diretoria';
+  if not mcad.tem_permissao(v_ent, 'situacao.alterar') then raise exception 'Sem permissão para alterar a situação'; end if;
+  if p_status = 'desfiliado' and not mcad.tem_permissao(v_ent, 'situacao.desfiliar') then
+    raise exception 'Seu perfil não tem permissão para desfiliar';
   end if;
   if coalesce(trim(p_motivo), '') = '' then raise exception 'Informe o motivo'; end if;
   perform set_config('app.motivo_status', p_motivo, true);
   update mcad.associados set status = p_status where id = p_associado;
-  if not found then raise exception 'Sem permissão para alterar este associado'; end if;
+end $$;
+
+-- Foto e validade da carteirinha
+create or replace function mcad.atualizar_carteirinha(p_associado uuid, p_foto_path text default null, p_renovar boolean default false)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_a mcad.associados; v_meses smallint;
+begin
+  select * into v_a from mcad.associados where id = p_associado;
+  if v_a.id is null then raise exception 'Associado não encontrado'; end if;
+  if not mcad.tem_permissao(v_a.entidade_id, 'carteirinha.gerir') then raise exception 'Sem permissão'; end if;
+  select validade_carteirinha_meses into v_meses from mcad.entidades where id = v_a.entidade_id;
+  update mcad.associados set
+    foto_path = coalesce(p_foto_path, foto_path),
+    carteirinha_validade = case when p_renovar then (current_date + make_interval(months => v_meses))::date else carteirinha_validade end,
+    carteirinha_token = case when p_renovar then gen_random_uuid() else carteirinha_token end
+  where id = p_associado;
 end $$;
 
 -- Gera as mensalidades de uma competência para todos os ativos/inadimplentes não isentos
@@ -331,7 +455,7 @@ create or replace function mcad.gerar_mensalidades(p_entidade uuid, p_competenci
 returns integer language plpgsql security definer set search_path = '' as $$
 declare v_ent mcad.entidades; v_comp date := date_trunc('month', p_competencia)::date; v_qtd integer;
 begin
-  if not mcad.tem_papel(p_entidade, array['admin','financeiro']::mcad.papel_equipe[]) then
+  if not mcad.tem_permissao(p_entidade, 'mensalidades.gerar') then
     raise exception 'Sem permissão';
   end if;
   select * into v_ent from mcad.entidades where id = p_entidade;
@@ -353,7 +477,7 @@ returns table (novos_inadimplentes integer, regularizados integer)
 language plpgsql security definer set search_path = '' as $$
 declare v_n smallint; v_ina integer; v_reg integer;
 begin
-  if auth.uid() is not null and not mcad.tem_papel(p_entidade, array['admin','financeiro']::mcad.papel_equipe[]) then
+  if auth.uid() is not null and not mcad.tem_permissao(p_entidade, 'situacao.alterar') then
     raise exception 'Sem permissão';
   end if;
   select meses_para_inadimplencia into v_n from mcad.entidades where id = p_entidade;
@@ -446,7 +570,7 @@ declare v_s mcad.solicitacoes_alteracao; c jsonb;
 begin
   select * into v_s from mcad.solicitacoes_alteracao where id = p_id and status = 'pendente';
   if v_s.id is null then raise exception 'Solicitação não encontrada'; end if;
-  if not mcad.tem_papel(v_s.entidade_id, array['admin','secretaria']::mcad.papel_equipe[]) then
+  if not mcad.tem_permissao(v_s.entidade_id, 'solicitacoes.aprovar') then
     raise exception 'Sem permissão';
   end if;
   if p_aprovar then
@@ -492,6 +616,7 @@ end $$;
 -- RLS
 -- =============================================================
 alter table mcad.entidades enable row level security;
+alter table mcad.perfis_acesso enable row level security;
 alter table mcad.membros_equipe enable row level security;
 alter table mcad.empresas enable row level security;
 alter table mcad.associados enable row level security;
@@ -505,74 +630,87 @@ alter table mcad.auditoria enable row level security;
 
 -- entidades
 create policy "equipe ou associado vê a entidade" on mcad.entidades for select to authenticated
-  using (mcad.papel_em(id) is not null
+  using (mcad.membro_de(id)
          or id = (select entidade_id from mcad.associados where user_id = (select auth.uid())));
-create policy "admin edita a entidade" on mcad.entidades for update to authenticated
-  using (mcad.tem_papel(id, array['admin']::mcad.papel_equipe[]));
+create policy "configurações editam a entidade" on mcad.entidades for update to authenticated
+  using (mcad.tem_permissao(id, 'configuracoes.editar'));
+
+-- perfis_acesso
+create policy "equipe vê os perfis" on mcad.perfis_acesso for select to authenticated
+  using (mcad.membro_de(entidade_id));
+create policy "gestão de equipe cria perfis" on mcad.perfis_acesso for insert to authenticated
+  with check (mcad.tem_permissao(entidade_id, 'equipe.gerir'));
+create policy "gestão de equipe edita perfis" on mcad.perfis_acesso for update to authenticated
+  using (mcad.tem_permissao(entidade_id, 'equipe.gerir'))
+  with check (mcad.tem_permissao(entidade_id, 'equipe.gerir'));
+create policy "gestão de equipe remove perfis" on mcad.perfis_acesso for delete to authenticated
+  using (mcad.tem_permissao(entidade_id, 'equipe.gerir') and not administrador);
 
 -- membros_equipe
 create policy "usuário vê o próprio vínculo" on mcad.membros_equipe for select to authenticated
-  using (user_id = (select auth.uid()) or mcad.tem_papel(entidade_id, array['admin']::mcad.papel_equipe[]));
-create policy "admin gerencia equipe" on mcad.membros_equipe for all to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin']::mcad.papel_equipe[]))
-  with check (mcad.tem_papel(entidade_id, array['admin']::mcad.papel_equipe[]));
+  using (user_id = (select auth.uid()) or mcad.tem_permissao(entidade_id, 'equipe.gerir'));
+create policy "gestão de equipe cadastra usuários" on mcad.membros_equipe for insert to authenticated
+  with check (mcad.tem_permissao(entidade_id, 'equipe.gerir'));
+create policy "gestão de equipe edita usuários" on mcad.membros_equipe for update to authenticated
+  using (mcad.tem_permissao(entidade_id, 'equipe.gerir'))
+  with check (mcad.tem_permissao(entidade_id, 'equipe.gerir'));
 
 -- empresas
 create policy "equipe e associados veem empresas" on mcad.empresas for select to authenticated
   using (mcad.eh_equipe(entidade_id)
          or entidade_id = (select entidade_id from mcad.associados where user_id = (select auth.uid())));
-create policy "secretaria gerencia empresas" on mcad.empresas for all to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin','secretaria']::mcad.papel_equipe[]))
-  with check (mcad.tem_papel(entidade_id, array['admin','secretaria']::mcad.papel_equipe[]));
+create policy "cadastro cria empresas" on mcad.empresas for insert to authenticated
+  with check (mcad.tem_permissao(entidade_id, 'associados.criar') or mcad.tem_permissao(entidade_id, 'associados.editar'));
+create policy "cadastro edita empresas" on mcad.empresas for update to authenticated
+  using (mcad.tem_permissao(entidade_id, 'associados.editar'));
 
 -- associados
 create policy "equipe vê associados" on mcad.associados for select to authenticated
-  using (mcad.eh_equipe(entidade_id));
+  using (mcad.tem_permissao(entidade_id, 'associados.ver'));
 create policy "associado vê o próprio cadastro" on mcad.associados for select to authenticated
   using (user_id = (select auth.uid()));
-create policy "secretaria cadastra" on mcad.associados for insert to authenticated
-  with check (mcad.tem_papel(entidade_id, array['admin','secretaria']::mcad.papel_equipe[]));
-create policy "secretaria edita" on mcad.associados for update to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin','secretaria']::mcad.papel_equipe[]))
-  with check (mcad.tem_papel(entidade_id, array['admin','secretaria']::mcad.papel_equipe[]));
-create policy "financeiro e diretoria alteram status" on mcad.associados for update to authenticated
-  using (mcad.tem_papel(entidade_id, array['diretoria','financeiro']::mcad.papel_equipe[]))
-  with check (mcad.tem_papel(entidade_id, array['diretoria','financeiro']::mcad.papel_equipe[]));
+create policy "cadastra associados" on mcad.associados for insert to authenticated
+  with check (mcad.tem_permissao(entidade_id, 'associados.criar'));
+create policy "edita associados" on mcad.associados for update to authenticated
+  using (mcad.tem_permissao(entidade_id, 'associados.editar'))
+  with check (mcad.tem_permissao(entidade_id, 'associados.editar'));
+-- Situação e carteirinha mudam só pelas funções alterar_status / atualizar_carteirinha.
 
 -- historico_status
 create policy "equipe vê histórico" on mcad.historico_status for select to authenticated
-  using (exists (select 1 from mcad.associados a where a.id = associado_id and mcad.eh_equipe(a.entidade_id)));
+  using (exists (select 1 from mcad.associados a where a.id = associado_id and mcad.tem_permissao(a.entidade_id, 'associados.ver')));
 create policy "associado vê o próprio histórico" on mcad.historico_status for select to authenticated
   using (associado_id = mcad.meu_associado_id());
 
 -- solicitacoes_alteracao
-create policy "secretaria vê solicitações" on mcad.solicitacoes_alteracao for select to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin','secretaria']::mcad.papel_equipe[]));
+create policy "equipe vê solicitações" on mcad.solicitacoes_alteracao for select to authenticated
+  using (mcad.tem_permissao(entidade_id, 'solicitacoes.ver'));
 create policy "associado vê as próprias solicitações" on mcad.solicitacoes_alteracao for select to authenticated
   using (associado_id = mcad.meu_associado_id());
 
 -- mensalidades
-create policy "financeiro e diretoria veem mensalidades" on mcad.mensalidades for select to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin','diretoria','financeiro']::mcad.papel_equipe[]));
+create policy "equipe vê mensalidades" on mcad.mensalidades for select to authenticated
+  using (mcad.tem_permissao(entidade_id, 'mensalidades.ver'));
 create policy "associado vê as próprias mensalidades" on mcad.mensalidades for select to authenticated
   using (associado_id = mcad.meu_associado_id());
-create policy "financeiro gerencia mensalidades" on mcad.mensalidades for all to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin','financeiro']::mcad.papel_equipe[]))
-  with check (mcad.tem_papel(entidade_id, array['admin','financeiro']::mcad.papel_equipe[]));
+create policy "baixa de mensalidades" on mcad.mensalidades for update to authenticated
+  using (mcad.tem_permissao(entidade_id, 'mensalidades.baixar'))
+  with check (mcad.tem_permissao(entidade_id, 'mensalidades.baixar'));
+-- Novas cobranças só pela função gerar_mensalidades.
 
 -- termos
 create policy "termos visíveis a equipe e associados" on mcad.termos_privacidade for select to authenticated
   using (mcad.eh_equipe(entidade_id)
          or entidade_id = (select entidade_id from mcad.associados where user_id = (select auth.uid())));
-create policy "admin publica termos" on mcad.termos_privacidade for insert to authenticated
-  with check (mcad.tem_papel(entidade_id, array['admin']::mcad.papel_equipe[]));
+create policy "configurações publicam termos" on mcad.termos_privacidade for insert to authenticated
+  with check (mcad.tem_permissao(entidade_id, 'configuracoes.editar'));
 
 -- consentimentos
 create policy "associado vê os próprios consentimentos" on mcad.consentimentos for select to authenticated
   using (associado_id = mcad.meu_associado_id());
-create policy "admin vê consentimentos" on mcad.consentimentos for select to authenticated
+create policy "LGPD vê consentimentos" on mcad.consentimentos for select to authenticated
   using (exists (select 1 from mcad.associados a where a.id = associado_id
-                 and mcad.tem_papel(a.entidade_id, array['admin','secretaria']::mcad.papel_equipe[])));
+                 and mcad.tem_permissao(a.entidade_id, 'lgpd.tratar')));
 
 -- solicitações do titular (LGPD)
 create policy "associado cria pedido LGPD" on mcad.solicitacoes_titular for insert to authenticated
@@ -580,13 +718,15 @@ create policy "associado cria pedido LGPD" on mcad.solicitacoes_titular for inse
               and entidade_id = (select entidade_id from mcad.associados where id = associado_id));
 create policy "associado vê os próprios pedidos" on mcad.solicitacoes_titular for select to authenticated
   using (associado_id = mcad.meu_associado_id());
-create policy "admin trata pedidos LGPD" on mcad.solicitacoes_titular for all to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin']::mcad.papel_equipe[]))
-  with check (mcad.tem_papel(entidade_id, array['admin']::mcad.papel_equipe[]));
+create policy "LGPD vê pedidos" on mcad.solicitacoes_titular for select to authenticated
+  using (mcad.tem_permissao(entidade_id, 'lgpd.tratar'));
+create policy "LGPD responde pedidos" on mcad.solicitacoes_titular for update to authenticated
+  using (mcad.tem_permissao(entidade_id, 'lgpd.tratar'))
+  with check (mcad.tem_permissao(entidade_id, 'lgpd.tratar'));
 
--- auditoria: só admin lê; escrita apenas por triggers/RPCs
-create policy "admin lê auditoria" on mcad.auditoria for select to authenticated
-  using (mcad.tem_papel(entidade_id, array['admin']::mcad.papel_equipe[]));
+-- auditoria: leitura por permissão; escrita apenas por triggers/RPCs
+create policy "auditoria visível por permissão" on mcad.auditoria for select to authenticated
+  using (mcad.tem_permissao(entidade_id, 'auditoria.ver'));
 
 -- =============================================================
 -- Permissões de RPC
@@ -598,9 +738,10 @@ revoke execute on all functions in schema mcad from public, anon;
 grant execute on all functions in schema mcad to service_role;
 grant execute on function mcad.validar_carteirinha(uuid) to anon, authenticated;
 grant execute on function
-  mcad.mfa_ok(), mcad.papel_em(uuid), mcad.tem_papel(uuid, mcad.papel_equipe[]),
-  mcad.eh_equipe(uuid), mcad.meu_associado_id(),
+  mcad.mfa_ok(), mcad.membro_de(uuid), mcad.eh_equipe(uuid), mcad.tem_permissao(uuid, text),
+  mcad.meu_associado_id(), mcad.sou_administrador(uuid), mcad.catalogo_permissoes(),
   mcad.alterar_status(uuid, mcad.status_filiacao, text),
+  mcad.atualizar_carteirinha(uuid, text, boolean),
   mcad.gerar_mensalidades(uuid, date), mcad.atualizar_inadimplencia(uuid),
   mcad.vincular_meu_cadastro(), mcad.atualizar_meus_dados(jsonb),
   mcad.revisar_solicitacao(uuid, boolean, text),
@@ -617,10 +758,10 @@ values ('mcad-fotos', 'mcad-fotos', false, 2097152, array['image/jpeg','image/pn
 on conflict (id) do nothing;
 
 create policy "mcad: equipe lê fotos" on storage.objects for select to authenticated
-  using (bucket_id = 'mcad-fotos' and mcad.eh_equipe(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'mcad-fotos' and mcad.tem_permissao(((storage.foldername(name))[1])::uuid, 'associados.ver'));
 create policy "mcad: secretaria envia fotos" on storage.objects for insert to authenticated
-  with check (bucket_id = 'mcad-fotos' and mcad.tem_papel(((storage.foldername(name))[1])::uuid, array['admin','secretaria']::mcad.papel_equipe[]));
+  with check (bucket_id = 'mcad-fotos' and mcad.tem_permissao(((storage.foldername(name))[1])::uuid, 'carteirinha.gerir'));
 create policy "mcad: secretaria substitui fotos" on storage.objects for update to authenticated
-  using (bucket_id = 'mcad-fotos' and mcad.tem_papel(((storage.foldername(name))[1])::uuid, array['admin','secretaria']::mcad.papel_equipe[]));
+  using (bucket_id = 'mcad-fotos' and mcad.tem_permissao(((storage.foldername(name))[1])::uuid, 'carteirinha.gerir'));
 create policy "mcad: associado lê a própria foto" on storage.objects for select to authenticated
   using (bucket_id = 'mcad-fotos' and name like '%/' || mcad.meu_associado_id()::text || '.%');

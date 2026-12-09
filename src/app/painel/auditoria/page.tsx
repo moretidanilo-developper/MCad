@@ -10,7 +10,7 @@ const ACOES: Record<string, string> = {
 };
 
 export default async function Auditoria({ searchParams }: PageProps<"/painel/auditoria">) {
-  const { supabase, entidade } = await exigirEquipe(["admin"]);
+  const { supabase, entidade } = await exigirEquipe("auditoria.ver");
   const { acao } = (await searchParams) as { acao?: string };
   let q = supabase.from("auditoria").select("*").eq("entidade_id", entidade.id);
   if (acao && ACOES[acao]) q = q.eq("acao", acao);

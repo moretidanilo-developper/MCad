@@ -7,6 +7,7 @@ const PERFIS = {
     ["secretaria", "Secretaria"],
     ["financeiro", "Financeiro"],
     ["diretoria", "Diretoria"],
+    ["atendimento", "Atendimento (só consulta)"],
   ],
   portal: [["associado", "João (associado de exemplo)"]],
 } as const;
@@ -18,7 +19,7 @@ export function EntrarDemo({ area }: { area: "equipe" | "portal" }) {
       <p className="mb-3 text-sm font-medium text-amber-900">Demonstração: entre direto com um perfil de exemplo</p>
       <form action={entrarDemo} className="grid grid-cols-2 gap-2">
         {PERFIS[area].map(([valor, rotulo]) => (
-          <button key={valor} name="perfil" value={valor} className={`btn-secundario ${area === "portal" ? "col-span-2" : ""}`}>
+          <button key={valor} name="perfil" value={valor} className={`btn-secundario ${area === "portal" || valor === "atendimento" ? "col-span-2" : ""}`}>
             {rotulo}
           </button>
         ))}

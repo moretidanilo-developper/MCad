@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirEquipe, pode } from "@/lib/auth";
+import { exigirEquipe } from "@/lib/auth";
 import { data, dataHora } from "@/lib/format";
 import { Titulo } from "@/components/ui";
 import { responderPedidoLgpd, revisar } from "./actions";
@@ -13,16 +13,17 @@ const ROTULOS: Record<string, string> = {
 const TIPOS_LGPD: Record<string, string> = { copia: "Cópia dos dados", exclusao: "Exclusão", anonimizacao: "Anonimização", outro: "Outro" };
 
 export default async function Solicitacoes() {
-  const { supabase, entidade, membro } = await exigirEquipe(["admin", "secretaria"]);
+  const { supabase, entidade, pode } = await exigirEquipe(["solicitacoes.ver", "lgpd.tratar"]);
+  const aprovar = pode("solicitacoes.aprovar");
   const [{ data: pendentes }, { data: empresas }, lgpd] = await Promise.all([
-    supabase
+    !pode("solicitacoes.ver") ? Promise.resolve({ data: null }) : supabase
       .from("solicitacoes_alteracao")
       .select("*, associados(id, nome, cargo, matricula, empresa_id, data_admissao, base_territorial, data_nascimento, rg)")
       .eq("entidade_id", entidade.id)
       .eq("status", "pendente")
       .order("criado_em"),
     supabase.from("empresas").select("id, nome").eq("entidade_id", entidade.id),
-    pode.admin(membro.papel)
+    pode("lgpd.tratar")
       ? supabase.from("solicitacoes_titular").select("*, associados(id, nome)").eq("entidade_id", entidade.id).eq("status", "pendente").order("criado_em")
       : Promise.resolve({ data: null }),
   ]);
@@ -32,6 +33,8 @@ export default async function Solicitacoes() {
 
   return (
     <>
+      {pendentes && (
+        <>
       <Titulo>Atualizações aguardando validação</Titulo>
       <p className="mb-4 text-sm text-slate-600">
         Contatos e endereço são atualizados direto pelo associado. Dados pessoais e profissionais passam por aqui antes de valer.
@@ -55,16 +58,18 @@ export default async function Solicitacoes() {
                 ))}
               </tbody>
             </table>
-            <form action={revisar} className="flex flex-wrap items-center gap-2">
+            {aprovar && <form action={revisar} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={s.id} />
               <input name="obs" placeholder="Observação (opcional)" className="campo max-w-xs py-1.5" aria-label="Observação" />
               <button name="decisao" value="aprovar" className="btn-primario py-1.5">Aprovar</button>
               <button name="decisao" value="rejeitar" className="btn-secundario py-1.5">Rejeitar</button>
-            </form>
+            </form>}
           </div>
         ))}
         {(pendentes ?? []).length === 0 && <p className="cartao text-center text-sm text-slate-500">Nenhuma atualização pendente.</p>}
       </div>
+        </>
+      )}
 
       {lgpd.data && (
         <>

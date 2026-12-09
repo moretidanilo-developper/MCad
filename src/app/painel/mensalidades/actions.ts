@@ -4,7 +4,7 @@ import { exigirEquipe } from "@/lib/auth";
 import type { Resultado } from "@/lib/tipos";
 
 export async function gerarMensalidades(_: Resultado, form: FormData): Promise<Resultado> {
-  const { supabase, entidade } = await exigirEquipe(["admin", "financeiro"]);
+  const { supabase, entidade } = await exigirEquipe("mensalidades.gerar");
   const comp = String(form.get("competencia") ?? ""); // AAAA-MM
   if (!/^\d{4}-\d{2}$/.test(comp)) return { erro: "Competência inválida." };
   const { data, error } = await supabase.rpc("gerar_mensalidades", { p_entidade: entidade.id, p_competencia: `${comp}-01` });
@@ -14,7 +14,7 @@ export async function gerarMensalidades(_: Resultado, form: FormData): Promise<R
 }
 
 export async function recalcularInadimplencia(): Promise<Resultado> {
-  const { supabase, entidade } = await exigirEquipe(["admin", "financeiro"]);
+  const { supabase, entidade } = await exigirEquipe("situacao.alterar");
   const { data, error } = await supabase.rpc("atualizar_inadimplencia", { p_entidade: entidade.id });
   if (error) return { erro: error.message };
   const r = (data as { novos_inadimplentes: number; regularizados: number }[])[0];
@@ -23,7 +23,7 @@ export async function recalcularInadimplencia(): Promise<Resultado> {
 }
 
 export async function darBaixa(_: Resultado, form: FormData): Promise<Resultado> {
-  const { supabase, userId } = await exigirEquipe(["admin", "financeiro"]);
+  const { supabase, userId } = await exigirEquipe("mensalidades.baixar");
   const id = String(form.get("id"));
   const valor = Number(String(form.get("valor_pago") ?? "").replace(",", "."));
   const pago_em = String(form.get("pago_em") ?? "");
@@ -39,7 +39,7 @@ export async function darBaixa(_: Resultado, form: FormData): Promise<Resultado>
 }
 
 export async function mudarSituacaoMensalidade(form: FormData) {
-  const { supabase } = await exigirEquipe(["admin", "financeiro"]);
+  const { supabase } = await exigirEquipe("mensalidades.baixar");
   const acao = String(form.get("acao"));
   const patch =
     acao === "cancelar"

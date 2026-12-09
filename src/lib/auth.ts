@@ -2,12 +2,24 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type { Associado, Entidade, Papel } from "@/lib/tipos";
+import type { Associado, Entidade } from "@/lib/tipos";
+import type { Permissao } from "@/lib/permissoes";
 
-/** Exige usuário da equipe com 2FA verificado. Retorna cliente, membro e entidade. */
-export async function exigirEquipe(papeis?: Papel[]) {
+export interface Perfil {
+  id: string;
+  nome: string;
+  administrador: boolean;
+  permissoes: Permissao[];
+}
+
+/**
+ * Exige usuário da equipe com 2FA verificado. Com `permissao`, exige também
+ * essa permissão (ou qualquer uma da lista). Retorna cliente, membro, entidade e `pode()`.
+ */
+export async function exigirEquipe(permissao?: Permissao | Permissao[]) {
   const ctx = await carregarEquipe();
-  if (papeis && !papeis.includes(ctx.membro.papel)) redirect("/painel?erro=permissao");
+  const lista = permissao === undefined ? [] : Array.isArray(permissao) ? permissao : [permissao];
+  if (lista.length && !lista.some(ctx.pode)) redirect("/painel?erro=permissao");
   return ctx;
 }
 
@@ -19,7 +31,7 @@ const carregarEquipe = cache(async () => {
 
   const { data: membro } = await supabase
     .from("membros_equipe")
-    .select("id, nome, papel, entidade_id")
+    .select("id, nome, entidade_id, perfis_acesso(id, nome, administrador, permissoes)")
     .eq("user_id", claims.sub)
     .eq("ativo", true)
     .maybeSingle();
@@ -33,10 +45,15 @@ const carregarEquipe = cache(async () => {
     .eq("id", membro.entidade_id)
     .single();
 
+  const perfil = membro.perfis_acesso as unknown as Perfil;
+  const pode = (p: Permissao) => perfil.administrador || perfil.permissoes.includes(p);
+
   return {
     supabase,
     userId: claims.sub as string,
-    membro: membro as { id: string; nome: string; papel: Papel; entidade_id: string },
+    membro: { id: membro.id as string, nome: membro.nome as string, entidade_id: membro.entidade_id as string },
+    perfil,
+    pode,
     entidade: entidade as Entidade,
   };
 });
@@ -67,13 +84,3 @@ export const exigirAssociado = cache(async () => {
 
   return { supabase, associado: associado as Associado, entidade: entidade as Entidade };
 });
-
-export const pode = {
-  editarCadastro: (p: Papel) => p === "admin" || p === "secretaria",
-  verFinanceiro: (p: Papel) => p === "admin" || p === "diretoria" || p === "financeiro",
-  gerirFinanceiro: (p: Papel) => p === "admin" || p === "financeiro",
-  alterarStatus: (p: Papel) => p !== undefined,
-  desfiliar: (p: Papel) => p === "admin" || p === "diretoria",
-  exportar: (p: Papel) => p === "admin" || p === "diretoria" || p === "secretaria",
-  admin: (p: Papel) => p === "admin",
-};

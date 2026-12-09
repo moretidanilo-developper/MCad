@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirEquipe, pode } from "@/lib/auth";
+import { exigirEquipe } from "@/lib/auth";
 import { brl } from "@/lib/format";
 import { ROTULO_STATUS, STATUS_FILIACAO } from "@/lib/tipos";
 import { Aviso, Titulo } from "@/components/ui";
@@ -7,7 +7,7 @@ import { Aviso, Titulo } from "@/components/ui";
 export const instant = false;
 
 export default async function Painel({ searchParams }: PageProps<"/painel">) {
-  const { supabase, membro, entidade } = await exigirEquipe();
+  const { supabase, pode, entidade } = await exigirEquipe();
   const { erro } = await searchParams;
 
   const contagens = await Promise.all(
@@ -18,10 +18,10 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
 
   const hoje = new Date().toISOString().slice(0, 10);
   const [{ count: pendentes }, vencidas] = await Promise.all([
-    pode.editarCadastro(membro.papel)
+    pode("solicitacoes.ver")
       ? supabase.from("solicitacoes_alteracao").select("id", { count: "exact", head: true }).eq("entidade_id", entidade.id).eq("status", "pendente")
       : Promise.resolve({ count: null }),
-    pode.verFinanceiro(membro.papel)
+    pode("mensalidades.ver")
       ? supabase.from("mensalidades").select("valor").eq("entidade_id", entidade.id).eq("status", "aberta").lt("vencimento", hoje)
       : Promise.resolve({ data: null }),
   ]);

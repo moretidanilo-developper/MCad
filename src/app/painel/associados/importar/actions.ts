@@ -36,7 +36,7 @@ const SINONIMOS: Record<string, string[]> = {
 };
 
 export async function importarCsv(_: ResultadoImportacao | undefined, form: FormData): Promise<ResultadoImportacao> {
-  const { supabase, entidade } = await exigirEquipe(["admin", "secretaria"]);
+  const { supabase, entidade } = await exigirEquipe("associados.importar");
   const arquivo = form.get("arquivo");
   if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha um arquivo CSV." };
   if (arquivo.size > 10 * 1024 * 1024) return { erro: "Arquivo maior que 10 MB. Divida em partes." };

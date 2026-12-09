@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirEquipe, pode } from "@/lib/auth";
+import { exigirEquipe } from "@/lib/auth";
 import { formatarCpf } from "@/lib/cpf";
 import { aplicarFiltros, type Filtros } from "@/lib/filtros";
 import { ROTULO_STATUS, STATUS_FILIACAO, type Associado } from "@/lib/tipos";
@@ -9,7 +9,7 @@ export const instant = false;
 const POR_PAGINA = 50;
 
 export default async function Associados({ searchParams }: PageProps<"/painel/associados">) {
-  const { supabase, entidade, membro } = await exigirEquipe();
+  const { supabase, entidade, pode } = await exigirEquipe("associados.ver");
   const f = (await searchParams) as Filtros;
   const pagina = Math.max(1, Number(f.pagina ?? 1));
 
@@ -35,15 +35,13 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
       <Titulo
         acoes={
           <>
-            {pode.exportar(membro.papel) && (
+            {pode("associados.exportar") && (
               <a href={`/painel/associados/exportar${qs({})}`} className="btn-secundario">Exportar CSV</a>
             )}
-            {pode.editarCadastro(membro.papel) && (
-              <>
-                <Link href="/painel/associados/importar" className="btn-secundario">Importar planilha</Link>
-                <Link href="/painel/associados/novo" className="btn-primario">Novo associado</Link>
-              </>
+            {pode("associados.importar") && (
+              <Link href="/painel/associados/importar" className="btn-secundario">Importar planilha</Link>
             )}
+            {pode("associados.criar") && <Link href="/painel/associados/novo" className="btn-primario">Novo associado</Link>}
           </>
         }
       >

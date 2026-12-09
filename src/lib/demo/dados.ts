@@ -1,4 +1,5 @@
 /* Dados fictícios para o modo demonstração. Nomes e CPFs são inventados. */
+import { PERFIS_PADRAO } from "@/lib/permissoes";
 
 export const ENTIDADE_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -7,6 +8,7 @@ export const USUARIOS_EQUIPE = {
   diretoria: { id: "00000000-0000-4000-8000-0000000000a2", nome: "Carlos Presidente" },
   secretaria: { id: "00000000-0000-4000-8000-0000000000a3", nome: "Beatriz Secretaria" },
   financeiro: { id: "00000000-0000-4000-8000-0000000000a4", nome: "Diego Tesoureiro" },
+  atendimento: { id: "00000000-0000-4000-8000-0000000000a5", nome: "Eva Atendente" },
 } as const;
 
 export const USUARIO_ASSOCIADO = "00000000-0000-4000-8000-0000000000b1";
@@ -69,8 +71,18 @@ export function criarBanco(): Banco {
       validade_carteirinha_meses: 12, criado_em: agora,
     },
   ];
+  const perfis_acesso: Linha[] = PERFIS_PADRAO.map((p) => ({
+    id: uuid(), entidade_id: ENTIDADE_ID, nome: p.nome, descricao: p.descricao, administrador: !!p.administrador,
+    permissoes: [...p.permissoes], criado_em: agora,
+  }));
+  perfis_acesso.push({
+    id: uuid(), entidade_id: ENTIDADE_ID, nome: "Atendimento (somente consulta)", descricao: "Consulta cadastros para atender no balcão, sem editar",
+    administrador: false, permissoes: ["associados.ver", "solicitacoes.ver"], criado_em: agora,
+  });
+  const perfilPorPapel: Record<string, string> = { admin: "Administrador", diretoria: "Diretoria", secretaria: "Secretaria", financeiro: "Financeiro", atendimento: "Atendimento (somente consulta)" };
   const membros_equipe = Object.entries(USUARIOS_EQUIPE).map(([papel, u]) => ({
-    id: uuid(), entidade_id: ENTIDADE_ID, user_id: u.id, nome: u.nome, papel, ativo: true, criado_em: agora,
+    id: uuid(), entidade_id: ENTIDADE_ID, user_id: u.id, nome: u.nome, email: `${papel}@demo.mcad`,
+    perfil_id: perfis_acesso.find((p) => p.nome === perfilPorPapel[papel])!.id, ativo: true, criado_em: agora,
   }));
   const empresas = EMPRESAS.map((nome, i) => ({
     id: uuid(), entidade_id: ENTIDADE_ID, nome, cnpj: `1234567800010${i}`, criado_em: agora,
@@ -144,7 +156,7 @@ export function criarBanco(): Banco {
   ];
 
   return {
-    entidades, membros_equipe, empresas, associados, historico_status, solicitacoes_alteracao, mensalidades,
+    entidades, perfis_acesso, membros_equipe, empresas, associados, historico_status, solicitacoes_alteracao, mensalidades,
     termos_privacidade, consentimentos: [], solicitacoes_titular: [], auditoria,
   };
 }
