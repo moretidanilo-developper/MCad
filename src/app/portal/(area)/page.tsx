@@ -4,6 +4,7 @@ import { data } from "@/lib/format";
 import { qrValidacao } from "@/lib/qr";
 import { ROTULO_STATUS } from "@/lib/tipos";
 import { caminho } from "@/lib/caminho";
+import { campanhaPendente } from "@/lib/recadastramento";
 
 export const instant = false;
 
@@ -13,12 +14,18 @@ export default async function Carteirinha() {
     a.foto_path ? supabase.storage.from(BUCKET_FOTOS).createSignedUrl(a.foto_path, 600) : Promise.resolve({ data: null }),
     qrValidacao(a.carteirinha_token),
   ]);
+  const campanha = await campanhaPendente(supabase, a.id);
   const vencida = !!a.carteirinha_validade && a.carteirinha_validade < new Date().toISOString().slice(0, 10);
   const valida = a.status === "ativo" && !vencida;
 
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Carteirinha digital</h1>
+      {campanha && (
+        <a href={caminho("/portal/dados")} className="mx-auto block max-w-md rounded-lg border-2 border-marca-600 bg-white p-4 text-sm hover:bg-slate-50">
+          <b>{campanha.titulo}:</b> confira e atualize seus dados. É rápido. <span className="link">Conferir agora →</span>
+        </a>
+      )}
       <article
         className="mx-auto max-w-md overflow-hidden rounded-2xl bg-gradient-to-br from-marca-700 to-marca-900 text-white shadow-lg"
         aria-label="Carteirinha de associado"

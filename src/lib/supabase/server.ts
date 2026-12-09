@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Schema "mcad" sem tipos gerados ainda.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Cliente = SupabaseClient<any, any, any>;
+export type Cliente = SupabaseClient<any, any, any>;
 import { cookies } from "next/headers";
 import { io } from "next/cache";
 import { MODO_DEMO, SCHEMA } from "@/lib/demo/modo";

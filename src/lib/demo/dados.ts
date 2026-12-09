@@ -159,7 +159,7 @@ export function criarBanco(): Banco {
 
   return {
     entidades, perfis_acesso, membros_equipe, empresas, associados, historico_status, solicitacoes_alteracao, mensalidades,
-    termos_privacidade, consentimentos: [], solicitacoes_titular: [], auditoria, config_email: [],
+    termos_privacidade, consentimentos: [], solicitacoes_titular: [], auditoria, config_email: [], campanhas_recadastramento: [], campanha_envios: [],
     superadmins: [{ user_id: USUARIO_PLATAFORMA, nome: "Administração Mdeploy", email: "plataforma@demo.mcad", ativo: true, criado_em: agora }],
   };
 }

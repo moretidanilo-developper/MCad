@@ -27,6 +27,8 @@ export async function atualizarMeusDados(_: Resultado, form: FormData): Promise<
   }
   const { data, error } = await supabase.rpc("atualizar_meus_dados", { p_dados: dados });
   if (error) return { erro: "Não foi possível salvar. Tente novamente." };
+  // Salvar os dados conta como resposta à campanha de recadastramento
+  await supabase.rpc("confirmar_recadastramento");
   revalidatePath("/portal", "layout");
   return {
     ok: true,
@@ -34,6 +36,12 @@ export async function atualizarMeusDados(_: Resultado, form: FormData): Promise<
       ? "Contatos e endereço atualizados. As mudanças em dados pessoais e profissionais vão para validação da secretaria."
       : "Dados atualizados. Obrigado!",
   };
+}
+
+export async function confirmarDados() {
+  const { supabase } = await exigirAssociado();
+  await supabase.rpc("confirmar_recadastramento");
+  revalidatePath("/portal", "layout");
 }
 
 export async function aceitarTermo(form: FormData) {

@@ -43,3 +43,16 @@ export function emailTeste(entidade: string) {
     html: html("Tudo certo!", "<p>Se você recebeu esta mensagem, o e-mail do Mcad está configurado corretamente.</p>"),
   };
 }
+
+export function emailRecadastramento(p: { entidade: string; nome: string; titulo: string; mensagem: string | null; prazo: string | null; link: string }) {
+  const primeiro = p.nome.split(" ")[0];
+  const prazo = p.prazo ? ` até ${p.prazo}` : "";
+  const msg = p.mensagem ?? `O ${p.entidade} está atualizando o cadastro dos associados. Confira seus dados e corrija o que estiver desatualizado${prazo}.`;
+  return {
+    assunto: `${p.titulo} (${p.entidade})`,
+    texto: `Olá, ${primeiro}.\n\n${msg}\n\nAcesse o portal do associado com o seu CPF. Você vai receber um código por e-mail para entrar:\n${p.link}\n\nLeva menos de 2 minutos.`,
+    html: html(p.titulo, `<p>Olá, ${esc(primeiro)}.</p><p>${esc(msg).replace(/\n/g, "<br>")}</p>
+<p><a href="${esc(p.link)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">Atualizar meus dados</a></p>
+<p>Entre com o seu CPF. Você vai receber um código por e-mail para acessar. Leva menos de 2 minutos.</p>`),
+  };
+}

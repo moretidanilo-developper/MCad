@@ -336,6 +336,52 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       }
       return n;
     },
+    criar_campanha_recadastramento: (a) => {
+      exigir("associados.editar");
+      const id = novoId();
+      const publico: string[] = a.p_publico?.length ? a.p_publico : ["ativo", "inadimplente"];
+      b.campanhas_recadastramento.push({ id, entidade_id: a.p_entidade, titulo: a.p_titulo, mensagem: a.p_mensagem || null, prazo: a.p_prazo, publico, criado_por: ctx.userId(), criado_em: new Date().toISOString(), encerrada_em: null });
+      for (const as of b.associados.filter((x) => x.entidade_id === a.p_entidade && publico.includes(x.status) && !x.anonimizado_em))
+        b.campanha_envios.push({ id: b.campanha_envios.length + 1, campanha_id: id, associado_id: as.id, email: as.email, enviado_em: null, erro: as.email ? null : "Sem e-mail cadastrado", confirmado_em: null });
+      return id;
+    },
+    proximo_lote_campanha: (a) => {
+      exigir("associados.editar");
+      return b.campanha_envios.filter((e) => e.campanha_id === a.p_campanha && !e.enviado_em && !e.erro && !e.confirmado_em).slice(0, a.p_qtd ?? 50)
+        .map((e) => ({ envio_id: e.id, email: e.email, nome: b.associados.find((x) => x.id === e.associado_id)?.nome }));
+    },
+    registrar_envios_campanha: (a) => {
+      exigir("associados.editar");
+      for (const r of a.p_resultados as Linha[]) {
+        const e = b.campanha_envios.find((x) => x.id === r.id);
+        if (e) Object.assign(e, r.ok ? { enviado_em: new Date().toISOString(), erro: null } : { erro: r.erro });
+      }
+      return null;
+    },
+    reenviar_erros_campanha: (a) => {
+      exigir("associados.editar");
+      let n = 0;
+      for (const e of b.campanha_envios.filter((x) => x.campanha_id === a.p_campanha && x.erro && !x.confirmado_em)) {
+        const as = b.associados.find((x) => x.id === e.associado_id);
+        if (as?.email) { Object.assign(e, { erro: null, email: as.email }); n++; }
+      }
+      return n;
+    },
+    confirmar_recadastramento: () => {
+      const eu = meuAssociado();
+      if (!eu) throw new Error("Cadastro não encontrado");
+      let n = 0;
+      for (const e of b.campanha_envios.filter((x) => x.associado_id === eu.id && !x.confirmado_em))
+        if (b.campanhas_recadastramento.find((c) => c.id === e.campanha_id && !c.encerrada_em)) { e.confirmado_em = new Date().toISOString(); n++; }
+      return n;
+    },
+    resumo_campanhas: (a) => b.campanhas_recadastramento.filter((c) => c.entidade_id === a.p_entidade)
+      .sort((x, y) => String(y.criado_em).localeCompare(String(x.criado_em)))
+      .map((c) => {
+        const es = b.campanha_envios.filter((e) => e.campanha_id === c.id);
+        return { ...c, total: es.length, enviados: es.filter((e) => e.enviado_em).length, com_erro: es.filter((e) => e.erro).length,
+          pendentes_envio: es.filter((e) => !e.enviado_em && !e.erro && !e.confirmado_em).length, confirmados: es.filter((e) => e.confirmado_em).length };
+      }),
     plataforma_clientes: () => {
       if (!b.superadmins.some((x) => x.user_id === ctx.userId() && x.ativo)) throw new Error("Sem permissão");
       return b.entidades.map((e) => {
