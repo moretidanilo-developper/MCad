@@ -160,6 +160,8 @@ export function criarBanco(): Banco {
   return {
     entidades, perfis_acesso, membros_equipe, empresas, associados, historico_status, solicitacoes_alteracao, mensalidades,
     termos_privacidade, consentimentos: [], solicitacoes_titular: [], auditoria, config_email: [], campanhas_recadastramento: [], campanha_envios: [],
+    config_mensageria: [{ entidade_id: ENTIDADE_ID, canal: "whatsapp", provedor: "whatsapp_meta", parametros: { phone_number_id: "000000000000000", modelo: "codigo_verificacao", idioma: "pt_BR" }, token_secret_id: "demo", testado_em: null, atualizado_em: agora, atualizado_por: null }],
+    codigos_telefone: [] as Record<string, unknown>[],
     superadmins: [{ user_id: USUARIO_PLATAFORMA, nome: "Administração Mdeploy", email: "plataforma@demo.mcad", ativo: true, criado_em: agora }],
   };
 }

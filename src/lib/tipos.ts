@@ -44,6 +44,8 @@ export interface Associado {
   data_nascimento: string | null;
   email: string | null;
   telefone: string | null;
+  telefone_confirmado?: string | null;
+  telefone_confirmado_em?: string | null;
   cep: string | null;
   logradouro: string | null;
   numero_endereco: string | null;

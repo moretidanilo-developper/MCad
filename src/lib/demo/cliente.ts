@@ -403,6 +403,41 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       b.config_email = b.config_email.filter((x) => x.entidade_id !== a.p_entidade);
       return null;
     },
+    salvar_token_mensageria: (a) => {
+      exigir("configuracoes.editar");
+      const c = b.config_mensageria.find((x) => x.entidade_id === a.p_entidade);
+      if (!c) throw new Error("Salve primeiro o canal e o provedor");
+      c.token_secret_id = novoId();
+      return null;
+    },
+    remover_config_mensageria: (a) => {
+      exigir("configuracoes.editar");
+      b.config_mensageria = b.config_mensageria.filter((x) => x.entidade_id !== a.p_entidade);
+      return null;
+    },
+    credenciais_mensageria: (a) => b.config_mensageria.filter((x) => x.entidade_id === a.p_entidade)
+      .map((c) => ({ canal: c.canal, provedor: c.provedor, parametros: c.parametros, token: c.token_secret_id ? "demo" : null })),
+    gerar_codigo_telefone: (a) => {
+      const as = b.associados.find((x) => x.id === a.p_associado);
+      if (!as?.telefone) throw new Error("Cadastre um celular válido antes de confirmar");
+      const meus = b.codigos_telefone.filter((c) => c.associado_id === as.id);
+      if (meus.some((c) => Date.now() - Date.parse(String(c.criado_em)) < 60_000)) throw new Error("Aguarde um minuto para pedir outro código");
+      meus.forEach((c) => { c.usado_em ??= new Date().toISOString(); });
+      const codigo = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+      b.codigos_telefone.push({ associado_id: as.id, telefone: as.telefone, codigo, criado_em: new Date().toISOString(), tentativas: 0, usado_em: null });
+      return [{ codigo, telefone: as.telefone }];
+    },
+    verificar_codigo_telefone: (a) => {
+      const eu = meuAssociado();
+      if (!eu) throw new Error("Cadastro não encontrado");
+      const c = b.codigos_telefone.filter((x) => x.associado_id === eu.id && !x.usado_em && Date.now() - Date.parse(String(x.criado_em)) < 600_000).at(-1);
+      if (!c) throw new Error("Código expirado. Peça um novo código");
+      if (Number(c.tentativas) >= 5) { c.usado_em = new Date().toISOString(); throw new Error("Muitas tentativas. Peça um novo código"); }
+      if (c.codigo !== String(a.p_codigo).trim()) { c.tentativas = Number(c.tentativas) + 1; return false; }
+      c.usado_em = new Date().toISOString();
+      if (eu.telefone === c.telefone) Object.assign(eu, { telefone_confirmado: c.telefone, telefone_confirmado_em: new Date().toISOString() });
+      return true;
+    },
     aceitar_termo: (a) => {
       const eu = meuAssociado();
       if (eu && !b.consentimentos.some((c) => c.associado_id === eu.id && c.termo_id === a.p_termo))
