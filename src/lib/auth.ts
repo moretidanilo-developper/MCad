@@ -1,9 +1,13 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { Associado, Entidade } from "@/lib/tipos";
 import type { Permissao } from "@/lib/permissoes";
+
+/** Cliente que o superadmin abriu pela Plataforma (id da entidade). */
+export const COOKIE_CLIENTE_PLATAFORMA = "mcad_cliente_plataforma";
 
 export interface Perfil {
   id: string;
@@ -28,6 +32,27 @@ const carregarEquipe = cache(async () => {
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
   if (!claims) redirect("/entrar");
+
+  // Superadmin dentro do painel de um cliente (aberto pela Plataforma): acesso de administrador
+  const clienteAberto = (await cookies()).get(COOKIE_CLIENTE_PLATAFORMA)?.value;
+  if (clienteAberto) {
+    const { data: sa } = await supabase.from("superadmins").select("nome, ativo").eq("user_id", claims.sub).maybeSingle();
+    if (sa?.ativo) {
+      if (claims.aal !== "aal2") redirect("/entrar/2fa");
+      const { data: ent } = await supabase.from("entidades").select("*").eq("id", clienteAberto).maybeSingle();
+      if (!ent) redirect("/plataforma");
+      const perfil: Perfil = { id: "", nome: "Administração da plataforma", administrador: true, permissoes: [] };
+      return {
+        supabase,
+        userId: claims.sub as string,
+        membro: { id: "", nome: sa.nome as string, entidade_id: ent.id as string },
+        perfil,
+        pode: ((): boolean => true) as (p: Permissao) => boolean,
+        entidade: ent as Entidade,
+        plataforma: true,
+      };
+    }
+  }
 
   const { data: membro } = await supabase
     .from("membros_equipe")
@@ -61,6 +86,7 @@ const carregarEquipe = cache(async () => {
     perfil,
     pode,
     entidade: entidade as Entidade,
+    plataforma: false,
   };
 });
 

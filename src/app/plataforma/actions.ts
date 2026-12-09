@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { exigirSuperadmin } from "@/lib/auth";
+import { COOKIE_CLIENTE_PLATAFORMA, exigirSuperadmin } from "@/lib/auth";
+import { cookies } from "next/headers";
 import { cnpjValido, soDigitos } from "@/lib/cnpj";
 import { convidarOuAchar } from "@/lib/convite";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -100,4 +101,20 @@ export async function adicionarAdministrador(_: Resultado, form: FormData): Prom
   if (problema) return { erro: problema.replace("Cliente salvo, mas n", "N") };
   revalidatePath("/plataforma", "layout");
   return { ok: true, msg: `Convite enviado para ${email}.` };
+}
+
+/** Abre o painel de um cliente com acesso de administrador (fica registrado na auditoria do cliente). */
+export async function acessarCliente(form: FormData) {
+  const { supabase } = await exigirSuperadmin();
+  const id = String(form.get("id") ?? "");
+  const { data: ent } = await supabase.from("entidades").select("id").eq("id", id).maybeSingle();
+  if (!ent) redirect("/plataforma");
+  (await cookies()).set(COOKIE_CLIENTE_PLATAFORMA, id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 8 });
+  await supabase.rpc("registrar_acesso", { p_entidade: id, p_acao: "acesso_plataforma", p_tabela: "entidades", p_registro: id, p_detalhes: null });
+  redirect("/painel");
+}
+
+export async function voltarPlataforma() {
+  (await cookies()).delete(COOKIE_CLIENTE_PLATAFORMA);
+  redirect("/plataforma");
 }

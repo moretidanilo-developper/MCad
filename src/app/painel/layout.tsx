@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { exigirEquipe } from "@/lib/auth";
 import { caminho } from "@/lib/caminho";
+import { voltarPlataforma } from "@/app/plataforma/actions";
 
 // Área autenticada: não há casca estática útil antes de saber quem é o usuário.
 
 export default async function PainelLayout({ children }: LayoutProps<"/painel">) {
-  const { membro, entidade, perfil, pode } = await exigirEquipe();
+  const { membro, entidade, perfil, pode, plataforma } = await exigirEquipe();
   const links = [
     { href: "/painel", rotulo: "Início", ok: true },
     { href: "/painel/associados", rotulo: "Associados", ok: pode("associados.ver") },
@@ -19,6 +20,12 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
 
   return (
     <div className="flex flex-1 flex-col">
+      {plataforma && (
+        <div className="bg-amber-100 px-6 py-2 text-center text-sm text-amber-900">
+          Você está no painel de <b>{entidade.nome}</b> como administração da plataforma. Tudo fica registrado na auditoria do cliente.{" "}
+          <form action={voltarPlataforma} className="inline"><button className="font-semibold underline">Voltar à Plataforma</button></form>
+        </div>
+      )}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
           <div>

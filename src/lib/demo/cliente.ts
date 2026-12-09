@@ -228,6 +228,7 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
   const b = banco();
   const meuAssociado = () => b.associados.find((a) => a.user_id === ctx.userId());
   const pode = (perm: string) => {
+    if (b.superadmins.some((x) => x.user_id === ctx.userId() && x.ativo)) return true;
     const m = b.membros_equipe.find((x) => x.user_id === ctx.userId() && x.ativo);
     const p = m && b.perfis_acesso.find((x) => x.id === m.perfil_id);
     return !!p && (p.administrador || p.permissoes.includes(perm));

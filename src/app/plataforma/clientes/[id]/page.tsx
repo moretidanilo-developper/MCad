@@ -5,6 +5,7 @@ import { formatarCnpj } from "@/lib/cnpj";
 import { dataHora } from "@/lib/format";
 import { Aviso, Titulo } from "@/components/ui";
 import { BotaoSituacao, FormEditarCliente, FormNovoAdministrador } from "../../forms";
+import { acessarCliente } from "../../actions";
 import type { ClientePlataforma } from "../../page";
 
 
@@ -23,7 +24,7 @@ export default async function Cliente({ params, searchParams }: PageProps<"/plat
   return (
     <>
       <p className="mb-2 text-sm"><Link href="/plataforma" className="link">← Clientes</Link></p>
-      <Titulo acoes={<BotaoSituacao id={id} ativo={conta.ativo} />}>
+      <Titulo acoes={<div className="flex gap-2"><form action={acessarCliente}><input type="hidden" name="id" value={id} /><button className="btn-primario">Acessar painel</button></form><BotaoSituacao id={id} ativo={conta.ativo} /></div>}>
         {conta.nome}{" "}
         {conta.ativo ? <span className="align-middle rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Ativo</span>
           : <span className="align-middle rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Suspenso</span>}
