@@ -32,7 +32,15 @@ export async function convidarOuAchar(
   if (!(await temSmtp(entidade.id))) {
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo, data: { nome } });
     if (data?.user) return { userId: data.user.id };
-    if (error) return { userId: await acharUsuario(email) };
+    if (error) {
+      const userId = await acharUsuario(email);
+      return {
+        userId,
+        aviso: userId
+          ? `${email} já tinha conta (usada em outro sistema da Mdeploy), então não recebe convite: entra em /mcad/entrar com a mesma senha ou usa "Esqueci minha senha".`
+          : undefined,
+      };
+    }
     return { userId: null };
   }
 
