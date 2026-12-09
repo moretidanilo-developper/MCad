@@ -11,6 +11,7 @@ const mensagens: Record<string, string> = {
   "sem-acesso": "Seu usuário não está vinculado à equipe de nenhum sindicato. Fale com o administrador.",
   suspenso: "O acesso desta conta está suspenso. Fale com o suporte do Mcad.",
   convite: "O link do convite expirou ou já foi usado. Peça um novo ao administrador.",
+  link: "O link expirou ou já foi usado. Peça um novo em Esqueci minha senha.",
 };
 
 async function MensagemErro({ searchParams }: { searchParams: PageProps<"/entrar">["searchParams"] }) {
@@ -31,6 +32,9 @@ export default function Entrar({ searchParams }: PageProps<"/entrar">) {
       </div>
       <EntrarDemo area="equipe" />
       <FormEntrar />
+      <p className="mt-4 text-center text-sm">
+        <Link href="/entrar/esqueci" className="link">Esqueci minha senha</Link>
+      </p>
       <p className="mt-6 text-center text-sm">
         É associado? <Link href="/portal/entrar" className="link">Acesse o portal</Link>
       </p>

@@ -56,3 +56,13 @@ export function emailRecadastramento(p: { entidade: string; nome: string; titulo
 <p>Entre com o seu CPF. Você vai receber um código por e-mail para acessar. Leva menos de 2 minutos.</p>`),
   };
 }
+
+export function emailRecuperarSenha(link: string) {
+  return {
+    assunto: "Redefinir sua senha do Mcad",
+    texto: `Recebemos um pedido para redefinir sua senha do Mcad. Para criar uma nova senha, abra:\n${link}\n\nSe não foi você, ignore este e-mail. Sua senha atual continua valendo.`,
+    html: html("Redefinir senha", `<p>Recebemos um pedido para redefinir sua senha do Mcad.</p>
+<p><a href="${esc(link)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">Criar nova senha</a></p>
+<p>Se não foi você, ignore este e-mail. Sua senha atual continua valendo.</p>`),
+  };
+}
