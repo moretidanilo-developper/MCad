@@ -1,12 +1,8 @@
+import { buscarTodos, gerarXlsx } from "@/lib/planilha";
 import { NextResponse, type NextRequest } from "next/server";
 import { exigirEquipe } from "@/lib/auth";
 import { formatarCpf } from "@/lib/cpf";
 import { competencia, data, telefone } from "@/lib/format";
-
-const csv = (v: unknown) => {
-  const s = String(v ?? "");
-  return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 
 export async function GET(request: NextRequest) {
   const { supabase, entidade } = await exigirEquipe("mensalidades.exportar");
@@ -14,15 +10,17 @@ export async function GET(request: NextRequest) {
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   const filtro = sp.get("filtro") ?? "competencia";
 
-  let q = supabase
-    .from("mensalidades")
-    .select("*, associados!inner(nome, cpf, numero, telefone, email)")
-    .eq("entidade_id", entidade.id);
-  if (sp.get("associado")) q = q.eq("associado_id", sp.get("associado")!);
-  if (filtro === "competencia") q = q.eq("competencia", `${sp.get("competencia")}-01`);
-  if (filtro === "vencidas") q = q.eq("status", "aberta").lt("vencimento", hoje);
-  if (filtro === "abertas") q = q.eq("status", "aberta");
-  const { data: lista } = await q.order("vencimento");
+  const lista = await buscarTodos<any>((de, ate) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    let q = supabase
+      .from("mensalidades")
+      .select("*, associados!inner(nome, cpf, numero, telefone, email)")
+      .eq("entidade_id", entidade.id);
+    if (sp.get("associado")) q = q.eq("associado_id", sp.get("associado")!);
+    if (filtro === "competencia") q = q.eq("competencia", `${sp.get("competencia")}-01`);
+    if (filtro === "vencidas") q = q.eq("status", "aberta").lt("vencimento", hoje);
+    if (filtro === "abertas") q = q.eq("status", "aberta");
+    return q.order("vencimento").order("id").range(de, ate);
+  });
 
   await supabase.rpc("registrar_acesso", {
     p_entidade: entidade.id, p_acao: "exportacao", p_tabela: "mensalidades", p_registro: null,
@@ -36,11 +34,10 @@ export async function GET(request: NextRequest) {
     m.status === "aberta" && m.vencimento < hoje ? "vencida" : m.status, data(m.pago_em),
     m.valor_pago != null ? String(m.valor_pago).replace(".", ",") : "", m.forma_pagamento,
   ]);
-  const corpo = "﻿" + [cab, ...linhas].map((l) => l.map(csv).join(";")).join("\r\n");
-  return new NextResponse(corpo, {
+  return new NextResponse(await gerarXlsx(cab, linhas, "Mensalidades"), {
     headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="mensalidades-${filtro}-${hoje}.csv"`,
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="mensalidades-${filtro}-${hoje}.xlsx"`,
     },
   });
 }

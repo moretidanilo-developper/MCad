@@ -321,6 +321,21 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       Object.assign(s, { status: a.p_aprovar ? "aprovada" : "rejeitada", observacao: a.p_obs, revisado_por: ctx.userId(), revisado_em: new Date().toISOString() });
       return null;
     },
+    atualizar_associados_em_massa: async (a) => {
+      exigir("associados.editar");
+      let n = 0;
+      for (const r of a.p_linhas as Linha[]) {
+        const alvo = b.associados.find((x) => x.entidade_id === a.p_entidade && x.cpf === r.cpf && !x.anonimizado_em);
+        if (!alvo) continue;
+        const patch = Object.fromEntries(Object.entries(r).filter(([k, v]) => k !== "cpf" && k !== "status" && v !== null && v !== ""));
+        if (r.status && pode("situacao.alterar") && (r.status !== "desfiliado" || pode("situacao.desfiliar"))) patch.status = r.status;
+        ctx.motivo = "Atualização por planilha";
+        await new Consulta("associados", ctx).update(patch).eq("id", alvo.id);
+        ctx.motivo = undefined;
+        n++;
+      }
+      return n;
+    },
     plataforma_clientes: () => {
       if (!b.superadmins.some((x) => x.user_id === ctx.userId() && x.ativo)) throw new Error("Sem permissão");
       return b.entidades.map((e) => {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buscarTodos } from "@/lib/planilha";
 import { exigirEquipe } from "@/lib/auth";
 import { brl } from "@/lib/format";
 import { ROTULO_STATUS, STATUS_FILIACAO } from "@/lib/tipos";
@@ -22,7 +23,9 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
       ? supabase.from("solicitacoes_alteracao").select("id", { count: "exact", head: true }).eq("entidade_id", entidade.id).eq("status", "pendente")
       : Promise.resolve({ count: null }),
     pode("mensalidades.ver")
-      ? supabase.from("mensalidades").select("valor").eq("entidade_id", entidade.id).eq("status", "aberta").lt("vencimento", hoje)
+      ? buscarTodos<{ valor: number }>((de, ate) =>
+          supabase.from("mensalidades").select("valor").eq("entidade_id", entidade.id).eq("status", "aberta").lt("vencimento", hoje).order("id").range(de, ate),
+        ).then((data) => ({ data }))
       : Promise.resolve({ data: null }),
   ]);
   const totalVencido = (vencidas.data ?? []).reduce((s, m) => s + Number(m.valor), 0);

@@ -37,7 +37,7 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
         acoes={
           <>
             {pode("associados.exportar") && (
-              <a href={caminho(`/painel/associados/exportar${qs({})}`)} className="btn-secundario">Exportar CSV</a>
+              <a href={caminho(`/painel/associados/exportar${qs({})}`)} className="btn-secundario">Exportar planilha</a>
             )}
             {pode("associados.importar") && (
               <Link href="/painel/associados/importar" className="btn-secundario">Importar planilha</Link>

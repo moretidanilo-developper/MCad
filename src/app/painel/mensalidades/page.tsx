@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buscarTodos } from "@/lib/planilha";
 import { exigirEquipe } from "@/lib/auth";
 import { brl, competencia as fmtComp, data } from "@/lib/format";
 import type { Mensalidade, StatusFiliacao } from "@/lib/tipos";
@@ -21,15 +22,18 @@ export default async function Mensalidades({ searchParams }: PageProps<"/painel/
   const gerir = pode("mensalidades.baixar");
   const inadimplencia = pode("situacao.alterar");
 
-  let q = supabase
-    .from("mensalidades")
-    .select("*, associados!inner(id, nome, numero, status)")
-    .eq("entidade_id", entidade.id);
-  if (sp.associado) q = q.eq("associado_id", sp.associado);
-  if (filtro === "competencia") q = q.eq("competencia", `${comp}-01`);
-  if (filtro === "vencidas") q = q.eq("status", "aberta").lt("vencimento", hoje);
-  if (filtro === "abertas") q = q.eq("status", "aberta");
-  const { data: dados } = await q.order("vencimento", { ascending: filtro !== "competencia" }).limit(1000);
+  const consulta = (de: number, ate: number) => {
+    let q = supabase
+      .from("mensalidades")
+      .select("*, associados!inner(id, nome, numero, status)")
+      .eq("entidade_id", entidade.id);
+    if (sp.associado) q = q.eq("associado_id", sp.associado);
+    if (filtro === "competencia") q = q.eq("competencia", `${comp}-01`);
+    if (filtro === "vencidas") q = q.eq("status", "aberta").lt("vencimento", hoje);
+    if (filtro === "abertas") q = q.eq("status", "aberta");
+    return q.order("vencimento", { ascending: filtro !== "competencia" }).order("id").range(de, ate) as unknown as PromiseLike<{ data: Linha[] | null }>;
+  };
+  const dados = await buscarTodos<Linha>(consulta);
   const lista = ((dados ?? []) as Linha[]).sort((a, b) =>
     filtro === "competencia" ? a.associados.nome.localeCompare(b.associados.nome) : 0,
   );
@@ -48,7 +52,7 @@ export default async function Mensalidades({ searchParams }: PageProps<"/painel/
 
   return (
     <>
-      <Titulo acoes={pode("mensalidades.exportar") && <a className="btn-secundario" href={caminho(`/painel/mensalidades/exportar?${params}`)}>Exportar CSV</a>}>Mensalidades</Titulo>
+      <Titulo acoes={pode("mensalidades.exportar") && <a className="btn-secundario" href={caminho(`/painel/mensalidades/exportar?${params}`)}>Exportar planilha</a>}>Mensalidades</Titulo>
       <div className="grid gap-6 lg:grid-cols-4">
         <div className="space-y-4 lg:col-span-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -72,7 +76,7 @@ export default async function Mensalidades({ searchParams }: PageProps<"/painel/
             <table className="tabela">
               <thead><tr><th>Associado</th><th>Competência</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Pagamento</th>{gerir && <th />}</tr></thead>
               <tbody>
-                {lista.map((m) => (
+                {lista.slice(0, 1000).map((m) => (
                   <tr key={m.id}>
                     <td>
                       <Link className="link" href={`/painel/associados/${m.associados.id}`}>{m.associados.nome}</Link>{" "}
@@ -104,6 +108,7 @@ export default async function Mensalidades({ searchParams }: PageProps<"/painel/
                   </tr>
                 ))}
                 {lista.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-slate-500">Nenhuma mensalidade aqui.</td></tr>}
+                {lista.length > 1000 && <tr><td colSpan={7} className="py-4 text-center text-sm text-slate-500">Mostrando 1.000 de {lista.length.toLocaleString("pt-BR")} lançamentos. Os totais acima consideram todos. Use Exportar para ver a lista completa.</td></tr>}
               </tbody>
             </table>
           </div>
