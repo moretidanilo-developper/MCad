@@ -68,7 +68,7 @@ export function criarBanco(): Banco {
   const entidades = [
     {
       id: ENTIDADE_ID, nome: "Sindicato dos Trabalhadores Metalúrgicos do ABC (demonstração)", sigla: "SINDMETAL DEMO",
-      cnpj: "11222333000181", logo_path: null, valor_mensalidade_padrao: 35, dia_vencimento: 10, meses_para_inadimplencia: 3,
+      cnpj: "11222333000181", logo_path: null, valor_mensalidade_padrao: 35, dia_vencimento: 10, meses_para_inadimplencia: 2,
       validade_carteirinha_meses: 12, criado_em: agora, ativo: true, responsavel: "Carlos Presidente",
       email_contato: "contato@sindmetal.demo", telefone_contato: "(11) 4000-0000", observacoes: null,
     },

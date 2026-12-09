@@ -170,7 +170,7 @@ class Consulta implements PromiseLike<any> {
     if (this.tabela === "solicitacoes_titular" || this.tabela === "solicitacoes_alteracao") base.status ??= "pendente";
     if (this.tabela === "mensalidades") base.status ??= "aberta";
     if (this.tabela === "entidades") {
-      Object.assign(base, { ativo: true, dia_vencimento: 10, meses_para_inadimplencia: 3, validade_carteirinha_meses: 12, valor_mensalidade_padrao: 0, ...item });
+      Object.assign(base, { ativo: true, dia_vencimento: 10, meses_para_inadimplencia: 2, validade_carteirinha_meses: 12, valor_mensalidade_padrao: 0, ...item });
       if (banco().entidades.some((e) => e.cnpj && e.cnpj === item.cnpj)) throw Object.assign(new Error("duplicate key"), { code: "23505" });
       for (const p of PERFIS_PADRAO)
         banco().perfis_acesso.push({ id: novoId(), entidade_id: base.id, nome: p.nome, descricao: p.descricao, administrador: !!p.administrador, permissoes: [...p.permissoes], criado_em: agora });

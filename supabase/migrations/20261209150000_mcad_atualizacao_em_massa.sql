@@ -55,3 +55,6 @@ end $$;
 
 revoke execute on function mcad.atualizar_associados_em_massa(uuid, jsonb) from public, anon;
 grant execute on function mcad.atualizar_associados_em_massa(uuid, jsonb) to authenticated, service_role;
+
+-- Inadimplência padrão para clientes novos: 2 mensalidades vencidas (cada cliente ajusta em Configurações)
+alter table mcad.entidades alter column meses_para_inadimplencia set default 2;
