@@ -35,7 +35,11 @@ const carregarEquipe = cache(async () => {
     .eq("user_id", claims.sub)
     .eq("ativo", true)
     .maybeSingle();
-  if (!membro) redirect("/entrar?erro=sem-acesso");
+  if (!membro) {
+    // Administração da plataforma não pertence a nenhum cliente
+    const { data: sa } = await supabase.from("superadmins").select("ativo").eq("user_id", claims.sub).maybeSingle();
+    redirect(sa?.ativo ? "/plataforma" : "/entrar?erro=sem-acesso");
+  }
 
   if (claims.aal !== "aal2") redirect("/entrar/2fa");
 
@@ -44,6 +48,8 @@ const carregarEquipe = cache(async () => {
     .select("*")
     .eq("id", membro.entidade_id)
     .single();
+  // Conta do cliente suspensa pela administração da plataforma
+  if (!entidade || entidade.ativo === false) redirect("/entrar?erro=suspenso");
 
   const perfil = membro.perfis_acesso as unknown as Perfil;
   const pode = (p: Permissao) => perfil.administrador || perfil.permissoes.includes(p);
@@ -56,6 +62,18 @@ const carregarEquipe = cache(async () => {
     pode,
     entidade: entidade as Entidade,
   };
+});
+
+/** Exige superadministrador da plataforma (com 2FA). */
+export const exigirSuperadmin = cache(async () => {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  if (!claims) redirect("/entrar");
+  const { data: sa } = await supabase.from("superadmins").select("nome, ativo").eq("user_id", claims.sub).maybeSingle();
+  if (!sa?.ativo) redirect("/entrar?erro=sem-acesso");
+  if (claims.aal !== "aal2") redirect("/entrar/2fa");
+  return { supabase, userId: claims.sub as string, nome: sa.nome as string };
 });
 
 /** Exige associado logado e vinculado a um cadastro. */

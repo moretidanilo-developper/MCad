@@ -35,9 +35,29 @@ NEXT_PUBLIC_SITE_URL=https://mdeploy.com.br # só o domínio; usado no QR Code e
 # NEXT_PUBLIC_BASE_PATH=/mcad               # padrão; use "" para rodar na raiz do domínio
 ```
 
+Para o envio de e-mails da plataforma (convites a novos clientes, antes de cada cliente configurar o próprio SMTP), defina também:
+
+```
+SMTP_HOST=smtp.seudominio.com.br
+SMTP_PORT=587
+SMTP_SECURE=starttls          # ou ssl (465) ou nenhuma
+SMTP_USER=...
+SMTP_PASSWORD=...
+SMTP_FROM_EMAIL=nao-responda@mdeploy.com.br
+SMTP_FROM_NAME=Mcad
+```
+
+Cada cliente configura o próprio SMTP em Configurações → E-mail de envio (a senha fica criptografada no Supabase Vault). Sem nenhum SMTP, o Mcad usa o envio padrão do Supabase Auth.
+
 O app roda no subcaminho `/mcad` (ex.: `http://localhost:3000/mcad` em desenvolvimento).
 
-8. Cadastre o sindicato e o primeiro administrador (o usuário precisa existir em Authentication → Users). Os perfis padrão (Administrador, Diretoria, Secretaria, Financeiro) são criados junto com o sindicato:
+8. Cadastre o superadministrador da plataforma (o usuário precisa existir em Authentication → Users) e entre em `/mcad/entrar`. Ele é levado à área **Administração da plataforma**, onde cria os clientes (CNPJ) e convida o 1º administrador de cada um:
+
+```sql
+insert into mcad.superadmins (user_id, nome, email) values ('<id do usuário>', 'Nome', 'email@exemplo.com');
+```
+
+9. (Alternativa manual) Cadastre o sindicato e o primeiro administrador (o usuário precisa existir em Authentication → Users). Os perfis padrão (Administrador, Diretoria, Secretaria, Financeiro) são criados junto com o sindicato:
 
 ```sql
 insert into mcad.entidades (nome, sigla, valor_mensalidade_padrao) values ('Sindicato X', 'SINDX', 35) returning id;

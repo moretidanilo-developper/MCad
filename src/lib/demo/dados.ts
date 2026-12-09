@@ -12,6 +12,7 @@ export const USUARIOS_EQUIPE = {
 } as const;
 
 export const USUARIO_ASSOCIADO = "00000000-0000-4000-8000-0000000000b1";
+export const USUARIO_PLATAFORMA = "00000000-0000-4000-8000-0000000000f1";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Linha = Record<string, any>;
@@ -67,8 +68,9 @@ export function criarBanco(): Banco {
   const entidades = [
     {
       id: ENTIDADE_ID, nome: "Sindicato dos Trabalhadores Metalúrgicos do ABC (demonstração)", sigla: "SINDMETAL DEMO",
-      cnpj: null, logo_path: null, valor_mensalidade_padrao: 35, dia_vencimento: 10, meses_para_inadimplencia: 3,
-      validade_carteirinha_meses: 12, criado_em: agora,
+      cnpj: "11222333000181", logo_path: null, valor_mensalidade_padrao: 35, dia_vencimento: 10, meses_para_inadimplencia: 3,
+      validade_carteirinha_meses: 12, criado_em: agora, ativo: true, responsavel: "Carlos Presidente",
+      email_contato: "contato@sindmetal.demo", telefone_contato: "(11) 4000-0000", observacoes: null,
     },
   ];
   const perfis_acesso: Linha[] = PERFIS_PADRAO.map((p) => ({
@@ -157,6 +159,7 @@ export function criarBanco(): Banco {
 
   return {
     entidades, perfis_acesso, membros_equipe, empresas, associados, historico_status, solicitacoes_alteracao, mensalidades,
-    termos_privacidade, consentimentos: [], solicitacoes_titular: [], auditoria,
+    termos_privacidade, consentimentos: [], solicitacoes_titular: [], auditoria, config_email: [],
+    superadmins: [{ user_id: USUARIO_PLATAFORMA, nome: "Administração Mdeploy", email: "plataforma@demo.mcad", ativo: true, criado_em: agora }],
   };
 }

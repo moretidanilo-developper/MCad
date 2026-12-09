@@ -5,14 +5,15 @@
  */
 import "server-only";
 import { COOKIE_DEMO } from "./modo";
-import { criarBanco, ENTIDADE_ID, USUARIOS_EQUIPE, USUARIO_ASSOCIADO, type Banco } from "./dados";
+import { criarBanco, ENTIDADE_ID, USUARIOS_EQUIPE, USUARIO_ASSOCIADO, USUARIO_PLATAFORMA, type Banco } from "./dados";
+import { PERFIS_PADRAO } from "@/lib/permissoes";
 
 type Linha = Record<string, any>;
 const g = globalThis as unknown as { __bancoDemo?: Banco; __seqDemo?: number };
 export const banco = (): Banco => (g.__bancoDemo ??= criarBanco());
 const novoId = () => crypto.randomUUID();
 
-export type PerfilDemo = keyof typeof USUARIOS_EQUIPE | "associado";
+export type PerfilDemo = keyof typeof USUARIOS_EQUIPE | "associado" | "plataforma";
 
 // Relações usadas nos selects aninhados: nome da tabela -> coluna de ligação
 const FK: Record<string, string> = { empresas: "empresa_id", associados: "associado_id", termos_privacidade: "termo_id", perfis_acesso: "perfil_id" };
@@ -101,7 +102,8 @@ class Consulta implements PromiseLike<any> {
           if (tab.some((l) => l.entidade_id === item.entidade_id && l.cpf === item.cpf))
             return { data: null, error: { code: "23505", message: "CPF duplicado" } };
         }
-        const nova = this.padroes(item);
+        let nova: Linha;
+        try { nova = this.padroes(item); } catch (e) { return { data: null, error: { code: "23505", message: (e as Error).message } }; }
         tab.push(nova);
         gravados.push(nova);
         this.aposEscrever("insert", nova, null);
@@ -167,6 +169,12 @@ class Consulta implements PromiseLike<any> {
     }
     if (this.tabela === "solicitacoes_titular" || this.tabela === "solicitacoes_alteracao") base.status ??= "pendente";
     if (this.tabela === "mensalidades") base.status ??= "aberta";
+    if (this.tabela === "entidades") {
+      Object.assign(base, { ativo: true, dia_vencimento: 10, meses_para_inadimplencia: 3, validade_carteirinha_meses: 12, valor_mensalidade_padrao: 0, ...item });
+      if (banco().entidades.some((e) => e.cnpj && e.cnpj === item.cnpj)) throw Object.assign(new Error("duplicate key"), { code: "23505" });
+      for (const p of PERFIS_PADRAO)
+        banco().perfis_acesso.push({ id: novoId(), entidade_id: base.id, nome: p.nome, descricao: p.descricao, administrador: !!p.administrador, permissoes: [...p.permissoes], criado_em: agora });
+    }
     if (this.tabela === "termos_privacidade") base.publicado_em = agora;
     return base;
   }
@@ -213,7 +221,7 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
     userId: () => {
       const p = ctx.perfil();
       if (!p) return null;
-      return p === "associado" ? USUARIO_ASSOCIADO : USUARIOS_EQUIPE[p].id;
+      return p === "associado" ? USUARIO_ASSOCIADO : p === "plataforma" ? USUARIO_PLATAFORMA : USUARIOS_EQUIPE[p].id;
     },
     definirPerfil: (p) => cookies.set(COOKIE_DEMO, p),
   };
@@ -313,6 +321,27 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       Object.assign(s, { status: a.p_aprovar ? "aprovada" : "rejeitada", observacao: a.p_obs, revisado_por: ctx.userId(), revisado_em: new Date().toISOString() });
       return null;
     },
+    plataforma_clientes: () => {
+      if (!b.superadmins.some((x) => x.user_id === ctx.userId() && x.ativo)) throw new Error("Sem permissão");
+      return b.entidades.map((e) => {
+        const as = b.associados.filter((a) => a.entidade_id === e.id);
+        const eq = b.membros_equipe.filter((m) => m.entidade_id === e.id && m.ativo);
+        const adm = eq.filter((m) => b.perfis_acesso.find((p) => p.id === m.perfil_id)?.administrador).map((m) => `${m.nome} <${m.email}>`);
+        return { ...(e as Linha), associados: as.length, associados_ativos: as.filter((a) => a.status === "ativo").length, usuarios: eq.length, administradores: adm.join(", ") || null };
+      }).sort((x: Linha, y: Linha) => String(x.nome).localeCompare(String(y.nome), "pt-BR"));
+    },
+    salvar_senha_email: (a) => {
+      exigir("configuracoes.editar");
+      const c = b.config_email.find((x) => x.entidade_id === a.p_entidade);
+      if (!c) throw new Error("Salve primeiro o servidor de e-mail");
+      c.senha_secret_id = novoId();
+      return null;
+    },
+    remover_config_email: (a) => {
+      exigir("configuracoes.editar");
+      b.config_email = b.config_email.filter((x) => x.entidade_id !== a.p_entidade);
+      return null;
+    },
     aceitar_termo: (a) => {
       const eu = meuAssociado();
       if (eu && !b.consentimentos.some((c) => c.associado_id === eu.id && c.termo_id === a.p_termo))
@@ -345,7 +374,7 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       getClaims: async () => {
         const sub = ctx.userId();
         if (!sub) return { data: null, error: null };
-        const email = ctx.perfil() === "associado" ? meuAssociado()?.email : `${ctx.perfil()}@demo`;
+        const email = ctx.perfil() === "associado" ? meuAssociado()?.email : `${ctx.perfil()}@demo.mcad`;
         return { data: { claims: { sub, aal: "aal2", email } }, error: null };
       },
       signOut: async () => { ctx.definirPerfil(null); return { error: null }; },
@@ -354,6 +383,8 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       admin: {
         inviteUserByEmail: async (email: string) => ({ data: { user: { id: novoId(), email } }, error: null }),
         listUsers: async () => ({ data: { users: [] }, error: null }),
+        createUser: async (o: { email: string }) => ({ data: { user: { id: novoId(), email: o.email } }, error: null }),
+        generateLink: async (o: { email: string }) => ({ data: { user: { id: novoId(), email: o.email }, properties: { email_otp: "123456", hashed_token: "demo" } }, error: null }),
       },
     },
   };

@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
+import { useState } from "react";
 import { salvarPerfil } from "../actions";
 import { Campo } from "@/components/ui";
 import { ResultadoForm } from "@/components/resultado-form";
@@ -14,7 +15,7 @@ export interface DadosPerfil {
 }
 
 export function FormPerfil({ perfil, podeAdmin, bloqueado }: { perfil: DadosPerfil; podeAdmin: boolean; bloqueado?: boolean }) {
-  const [estado, acao, pendente] = useActionState(salvarPerfil, undefined);
+  const [estado, acao, pendente] = useFormulario(salvarPerfil, undefined);
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set(perfil.permissoes));
   const [admin, setAdmin] = useState(perfil.administrador);
 
@@ -31,7 +32,7 @@ export function FormPerfil({ perfil, podeAdmin, bloqueado }: { perfil: DadosPerf
   const desabilitado = bloqueado || pendente || admin;
 
   return (
-    <form action={acao} className="space-y-6">
+    <form onSubmit={acao} className="space-y-6">
       {perfil.id && <input type="hidden" name="id" value={perfil.id} />}
       <section className="cartao grid gap-4 sm:grid-cols-3">
         <Campo rotulo="Nome do perfil *">

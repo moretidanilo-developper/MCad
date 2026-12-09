@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
 import { atualizarMeusDados } from "../../actions";
 import { CamposEndereco } from "@/app/painel/associados/form-associado";
 import { Campo } from "@/components/ui";
@@ -8,9 +8,9 @@ import type { Associado } from "@/lib/tipos";
 import { telefone as fmtTel } from "@/lib/format";
 
 export function FormDados({ a, empresa }: { a: Associado; empresa: string | null }) {
-  const [estado, acao, pendente] = useActionState(atualizarMeusDados, undefined);
+  const [estado, acao, pendente] = useFormulario(atualizarMeusDados, undefined);
   return (
-    <form action={acao} className="space-y-5">
+    <form onSubmit={acao} className="space-y-5">
       <section className="cartao space-y-4">
         <h2 className="font-semibold">Contato</h2>
         <div className="grid gap-4 sm:grid-cols-2">

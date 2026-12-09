@@ -1,13 +1,13 @@
 "use client";
-import { useActionState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
 import { importarCsv } from "./actions";
 import { Aviso } from "@/components/ui";
 
 export function FormImportar() {
-  const [estado, acao, pendente] = useActionState(importarCsv, undefined);
+  const [estado, acao, pendente] = useFormulario(importarCsv, undefined);
   return (
     <div className="space-y-4">
-      <form action={acao} className="cartao space-y-3">
+      <form onSubmit={acao} className="cartao space-y-3">
         <input type="file" name="arquivo" accept=".csv,text/csv" required className="block w-full text-sm" aria-label="Arquivo CSV" />
         <button className="btn-primario" disabled={pendente}>{pendente ? "Importando…" : "Importar"}</button>
       </form>

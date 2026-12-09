@@ -1,9 +1,8 @@
 "use server";
-import { urlPublica } from "@/lib/qr";
+import { convidarOuAchar } from "@/lib/convite";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { ehPermissao } from "@/lib/permissoes";
 import type { Resultado } from "@/lib/tipos";
 
@@ -18,29 +17,15 @@ export async function convidarUsuario(_: Resultado, form: FormData): Promise<Res
   if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { erro: "Informe nome e e-mail válidos." };
   if (!perfil_id) return { erro: "Escolha o perfil de acesso." };
 
-  const admin = createAdminClient();
-
-  // A pessoa pode já ter conta (ex.: usa outro sistema no mesmo projeto)
-  let userId: string | undefined;
-  const { data: convite, error } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo: await urlPublica("/auth/confirmar"),
-    data: { nome },
-  });
-  if (convite?.user) userId = convite.user.id;
-  else if (error) {
-    for (let page = 1; page <= 20 && !userId; page++) {
-      const { data: lista } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-      userId = lista?.users.find((u) => u.email?.toLowerCase() === email)?.id;
-      if (!lista || lista.users.length < 1000) break;
-    }
-    if (!userId) return { erro: "Não foi possível enviar o convite." };
-  }
+  const { userId, aviso } = await convidarOuAchar(email, nome, { id: entidade.id, nome: entidade.sigla ?? entidade.nome });
+  if (!userId) return { erro: "Não foi possível enviar o convite." };
 
   const { error: e2 } = await supabase
     .from("membros_equipe")
     .upsert({ entidade_id: entidade.id, user_id: userId, nome, email, perfil_id, ativo: true }, { onConflict: "entidade_id,user_id" });
   if (e2) return { erro: erroBanco(e2.message) };
   revalidatePath("/painel/equipe");
+  if (aviso) return { erro: aviso };
   return { ok: true, msg: `Convite enviado para ${email}.` };
 }
 

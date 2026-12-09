@@ -1,14 +1,14 @@
 "use client";
-import { useActionState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
 import { publicarTermo, salvarConfiguracoes } from "./actions";
 import { Campo } from "@/components/ui";
 import { ResultadoForm } from "@/components/resultado-form";
 import type { Entidade } from "@/lib/tipos";
 
 export function FormConfig({ e }: { e: Entidade & { nome: string } }) {
-  const [estado, acao, pendente] = useActionState(salvarConfiguracoes, undefined);
+  const [estado, acao, pendente] = useFormulario(salvarConfiguracoes, undefined);
   return (
-    <form action={acao} className="grid gap-4 sm:grid-cols-6">
+    <form onSubmit={acao} className="grid gap-4 sm:grid-cols-6">
       <Campo rotulo="Nome do sindicato" className="sm:col-span-4"><input name="nome" defaultValue={e.nome} className="campo" /></Campo>
       <Campo rotulo="Sigla" className="sm:col-span-2"><input name="sigla" defaultValue={e.sigla ?? ""} className="campo" /></Campo>
       <Campo rotulo="Mensalidade padrão (R$)" className="sm:col-span-2">
@@ -26,9 +26,9 @@ export function FormConfig({ e }: { e: Entidade & { nome: string } }) {
 }
 
 export function FormTermo({ atual }: { atual?: string }) {
-  const [estado, acao, pendente] = useActionState(publicarTermo, undefined);
+  const [estado, acao, pendente] = useFormulario(publicarTermo, undefined);
   return (
-    <form action={acao} className="space-y-3">
+    <form onSubmit={acao} className="space-y-3">
       <textarea name="texto" rows={10} defaultValue={atual} className="campo font-mono text-xs" aria-label="Texto do termo de privacidade" />
       <ResultadoForm estado={estado} />
       <button className="btn-primario" disabled={pendente}>Publicar nova versão</button>

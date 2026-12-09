@@ -1,14 +1,14 @@
 "use client";
-import { useActionState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
 import { alterarUsuario, convidarUsuario } from "./actions";
 import { ResultadoForm } from "@/components/resultado-form";
 
 type PerfilOpcao = { id: string; nome: string; administrador: boolean };
 
 export function FormConvite({ perfis }: { perfis: PerfilOpcao[] }) {
-  const [estado, acao, pendente] = useActionState(convidarUsuario, undefined);
+  const [estado, acao, pendente] = useFormulario(convidarUsuario, undefined);
   return (
-    <form action={acao} className="grid gap-3 sm:grid-cols-4">
+    <form onSubmit={acao} className="grid gap-3 sm:grid-cols-4">
       <input name="nome" placeholder="Nome" required className="campo" aria-label="Nome" />
       <input name="email" type="email" placeholder="E-mail" required className="campo" aria-label="E-mail" />
       <select name="perfil_id" required className="campo" aria-label="Perfil de acesso" defaultValue="">
@@ -22,9 +22,9 @@ export function FormConvite({ perfis }: { perfis: PerfilOpcao[] }) {
 }
 
 export function SeletorPerfil({ id, atual, perfis, nome }: { id: string; atual: string; perfis: PerfilOpcao[]; nome: string }) {
-  const [estado, acao, pendente] = useActionState(alterarUsuario, undefined);
+  const [estado, acao, pendente] = useFormulario(alterarUsuario, undefined);
   return (
-    <form action={acao} className="flex flex-wrap items-center gap-2">
+    <form onSubmit={acao} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <select
         name="perfil_id"
@@ -43,9 +43,9 @@ export function SeletorPerfil({ id, atual, perfis, nome }: { id: string; atual: 
 }
 
 export function BotaoAtivo({ id, ativo }: { id: string; ativo: boolean }) {
-  const [estado, acao, pendente] = useActionState(alterarUsuario, undefined);
+  const [estado, acao, pendente] = useFormulario(alterarUsuario, undefined);
   return (
-    <form action={acao} className="flex items-center gap-2">
+    <form onSubmit={acao} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="ativo" value={String(!ativo)} />
       <button className="text-sm text-slate-600 hover:underline" disabled={pendente}>{ativo ? "Bloquear acesso" : "Reativar"}</button>

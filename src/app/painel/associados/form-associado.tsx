@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
+import { useState } from "react";
 import { salvarAssociado } from "./actions";
 import { Campo } from "@/components/ui";
 import { ResultadoForm } from "@/components/resultado-form";
@@ -74,11 +75,11 @@ export function FormAssociado({
   somenteLeitura?: boolean;
   valorPadrao: number;
 }) {
-  const [estado, acao, pendente] = useActionState(salvarAssociado, undefined);
+  const [estado, acao, pendente] = useFormulario(salvarAssociado, undefined);
   const [semEmpresa, setSemEmpresa] = useState(!a?.empresa_id && empresas.length === 0);
 
   return (
-    <form action={acao} className="space-y-6">
+    <form onSubmit={acao} className="space-y-6">
       {a && <input type="hidden" name="id" value={a.id} />}
       <fieldset disabled={somenteLeitura || pendente} className="space-y-6">
         <section className="cartao">

@@ -1,13 +1,13 @@
 "use client";
-import { useActionState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
 import { entrarEquipe } from "./actions";
 import { Campo } from "@/components/ui";
 import { ResultadoForm } from "@/components/resultado-form";
 
 export function FormEntrar() {
-  const [estado, acao, pendente] = useActionState(entrarEquipe, undefined);
+  const [estado, acao, pendente] = useFormulario(entrarEquipe, undefined);
   return (
-    <form action={acao} className="space-y-4">
+    <form onSubmit={acao} className="space-y-4">
       <Campo rotulo="E-mail">
         <input name="email" type="email" autoComplete="username" required className="campo" />
       </Campo>

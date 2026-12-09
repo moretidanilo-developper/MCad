@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "Entrar (equipe)" };
 
 const mensagens: Record<string, string> = {
   "sem-acesso": "Seu usuário não está vinculado à equipe de nenhum sindicato. Fale com o administrador.",
+  suspenso: "O acesso desta conta está suspenso. Fale com o suporte do Mcad.",
   convite: "O link do convite expirou ou já foi usado. Peça um novo ao administrador.",
 };
 

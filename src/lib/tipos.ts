@@ -19,6 +19,12 @@ export interface Entidade {
   dia_vencimento: number;
   meses_para_inadimplencia: number;
   validade_carteirinha_meses: number;
+  cnpj?: string | null;
+  ativo?: boolean;
+  responsavel?: string | null;
+  email_contato?: string | null;
+  telefone_contato?: string | null;
+  observacoes?: string | null;
 }
 
 export interface Empresa {

@@ -1,13 +1,13 @@
 "use client";
-import { useActionState } from "react";
+import { useFormulario } from "@/lib/use-formulario";
 import { pedirLgpd } from "../../actions";
 import { Campo } from "@/components/ui";
 import { ResultadoForm } from "@/components/resultado-form";
 
 export function FormLgpd() {
-  const [estado, acao, pendente] = useActionState(pedirLgpd, undefined);
+  const [estado, acao, pendente] = useFormulario(pedirLgpd, undefined);
   return (
-    <form action={acao} className="space-y-3">
+    <form onSubmit={acao} className="space-y-3">
       <Campo rotulo="O que você quer pedir?">
         <select name="tipo" className="campo" required>
           <option value="copia">Cópia completa dos meus dados</option>
