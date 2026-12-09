@@ -1,6 +1,6 @@
-# Gestão de Associados (MVP)
+# Mcad · Gestão de Associados (MVP)
 
-Sistema web para sindicatos: cadastro de associados com status de filiação, portal de autoatualização,
+Produto da família Mdeploy. Sistema web para sindicatos: cadastro de associados com status de filiação, portal de autoatualização,
 carteirinha digital com QR Code e controle de mensalidades. Feito para atender a LGPD desde o início.
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind 4 · Supabase (Postgres, Auth, Storage, RLS).

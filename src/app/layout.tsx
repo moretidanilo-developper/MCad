@@ -7,7 +7,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Gestão de Associados", template: "%s · Gestão de Associados" },
+  title: { default: "Mcad · Gestão de Associados", template: "%s · Mcad" },
   description: "Cadastro de associados, portal do associado, carteirinha digital e mensalidades.",
 };
 
