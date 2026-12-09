@@ -1,31 +1,115 @@
 "use client";
-import { useFormulario } from "@/lib/use-formulario";
-import { importarCsv } from "./actions";
+import { useState, type FormEvent } from "react";
 import { Aviso } from "@/components/ui";
+import { cpfValido, somenteDigitos } from "@/lib/cpf";
+import { normalizarCabecalho } from "@/lib/csv";
+import { lerPlanilha } from "@/lib/ler-planilha";
+import { concluirImportacao, conferirCabecalho, importarLote, type ResultadoLote } from "./actions";
+
+const TAMANHO_LOTE = 250;
+const MAX_LINHAS = 20000;
+
+type Estado = ResultadoLote & { concluido: boolean };
 
 export function FormImportar({ podeAtualizar }: { podeAtualizar: boolean }) {
-  const [estado, acao, pendente] = useFormulario(importarCsv, undefined);
-  const total = (estado?.importados ?? 0) + (estado?.atualizados ?? 0);
+  const [estado, setEstado] = useState<Estado | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [progresso, setProgresso] = useState<{ feito: number; total: number } | null>(null);
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const arquivo = fd.get("arquivo");
+    const atualizar = fd.get("atualizar") === "on";
+    setErro(null);
+    setEstado(null);
+    if (!(arquivo instanceof File) || arquivo.size === 0) return setErro("Escolha a planilha (.xlsx ou .csv).");
+    if (/\.xls$/i.test(arquivo.name))
+      return setErro("Arquivo .xls (Excel antigo) não é aceito. Abra no Excel e use Salvar como > Pasta de Trabalho do Excel (.xlsx).");
+
+    setProgresso({ feito: 0, total: 0 });
+    try {
+      let linhas: string[][];
+      try {
+        linhas = await lerPlanilha(arquivo);
+      } catch {
+        return setErro("Não foi possível ler o arquivo. Use .xlsx ou .csv.");
+      }
+      if (linhas.length < 2) return setErro("O arquivo não tem linhas de dados.");
+      if (linhas.length > MAX_LINHAS + 1) return setErro(`Máximo de ${MAX_LINHAS.toLocaleString("pt-BR")} linhas por arquivo. Divida em partes.`);
+
+      const cabecalho = linhas[0];
+      const conferido = await conferirCabecalho(cabecalho, atualizar);
+      if (conferido.erro) return setErro(conferido.erro);
+
+      // CPF repetido em qualquer ponto da planilha é apontado aqui, antes de enviar
+      const iCpf = cabecalho.map(normalizarCabecalho).indexOf("cpf");
+      const total: Estado = { importados: 0, atualizados: 0, erros: [], concluido: false };
+      const vistos = new Set<string>();
+      const dados: [number, string[]][] = [];
+      linhas.slice(1).forEach((l, i) => {
+        const cpf = somenteDigitos(l[iCpf] ?? "").padStart(11, "0");
+        if (cpfValido(cpf) && vistos.has(cpf)) total.erros.push({ linha: i + 2, motivo: "CPF repetido na planilha" });
+        else {
+          vistos.add(cpf);
+          dados.push([i + 2, l]);
+        }
+      });
+
+      setProgresso({ feito: 0, total: dados.length });
+      for (let i = 0; i < dados.length; i += TAMANHO_LOTE) {
+        const lote = dados.slice(i, i + TAMANHO_LOTE);
+        let r: ResultadoLote;
+        try {
+          r = await importarLote({ cabecalho, linhas: lote, atualizar });
+        } catch {
+          r = { importados: 0, atualizados: 0, erros: [], erro: "falha de conexão" };
+        }
+        total.importados += r.importados;
+        total.atualizados += r.atualizados;
+        total.erros.push(...r.erros);
+        if (r.erro) total.erros.push({ linha: lote[0][0], motivo: `Linhas ${lote[0][0]} a ${lote.at(-1)![0]} não processadas: ${r.erro}` });
+        setProgresso({ feito: Math.min(i + TAMANHO_LOTE, dados.length), total: dados.length });
+        setEstado({ ...total, erros: [...total.erros] });
+      }
+      total.erros.sort((a, b) => a.linha - b.linha);
+      setEstado({ ...total, concluido: true });
+      await concluirImportacao().catch(() => {});
+    } finally {
+      setProgresso(null);
+    }
+  }
+
+  const pendente = progresso !== null;
+  const processados = (estado?.importados ?? 0) + (estado?.atualizados ?? 0);
   return (
     <div className="space-y-4">
-      <form onSubmit={acao} className="cartao space-y-3">
-        <input type="file" name="arquivo" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required className="block w-full text-sm" aria-label="Planilha (.xlsx ou .csv)" />
+      <form onSubmit={enviar} className="cartao space-y-3">
+        <input type="file" name="arquivo" accept=".xlsx,.xls,.csv,application/vnd.ms-excel,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required className="block w-full text-sm" aria-label="Planilha (.xlsx ou .csv)" disabled={pendente} />
         {podeAtualizar && (
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="atualizar" defaultChecked className="mt-1" />
+            <input type="checkbox" name="atualizar" defaultChecked className="mt-1" disabled={pendente} />
             <span>Atualizar quem já está cadastrado (pelo CPF). Células vazias mantêm o dado atual. CPF, RG e matrícula não são alterados.</span>
           </label>
         )}
-        <button className="btn-primario" disabled={pendente}>{pendente ? "Processando… (pode levar alguns segundos)" : "Enviar planilha"}</button>
+        <button className="btn-primario" disabled={pendente}>
+          {!pendente ? "Enviar planilha" : progresso.total ? `Enviando… ${progresso.feito.toLocaleString("pt-BR")} de ${progresso.total.toLocaleString("pt-BR")} linhas` : "Lendo a planilha…"}
+        </button>
+        {pendente && progresso.total > 0 && (
+          <div className="h-2 w-full overflow-hidden rounded bg-gray-200" role="progressbar" aria-valuemin={0} aria-valuemax={progresso.total} aria-valuenow={progresso.feito}>
+            <div className="h-full bg-emerald-600 transition-all" style={{ width: `${(100 * progresso.feito) / progresso.total}%` }} />
+          </div>
+        )}
+        {pendente && <p className="text-xs text-gray-500">Não feche esta página até terminar.</p>}
       </form>
-      {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
-      {estado?.importados !== undefined && (
-        <Aviso tipo={estado.erros?.length ? "info" : "ok"}>
-          {total === 0 && !estado.erros?.length ? "Nenhuma linha para processar." : `${estado.importados} associado(s) incluído(s) e ${estado.atualizados ?? 0} atualizado(s).`}{" "}
-          {estado.erros?.length ? `${estado.erros.length} linha(s) com problema:` : ""}
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+      {estado?.concluido && (
+        <Aviso tipo={estado.erros.length ? "info" : "ok"}>
+          {processados === 0 && !estado.erros.length ? "Nenhuma linha para processar." : `${estado.importados} associado(s) incluído(s) e ${estado.atualizados} atualizado(s).`}{" "}
+          {estado.erros.length ? `${estado.erros.length} linha(s) com problema:` : ""}
         </Aviso>
       )}
-      {!!estado?.erros?.length && (
+      {!!estado?.erros.length && (
         <div className="cartao max-h-96 overflow-auto p-0">
           <table className="tabela">
             <thead><tr><th>Linha</th><th>Problema</th></tr></thead>

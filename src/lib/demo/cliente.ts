@@ -75,6 +75,7 @@ class Consulta implements PromiseLike<any> {
   upsert(d: Linha, o?: { onConflict?: string }) { this.modo = "upsert"; this.dadosEscrita = d; this.conflito = o?.onConflict; return this; }
   eq(c: string, v: any) { this.filtros.push((l) => String(l[c]) === String(v)); return this; }
   neq(c: string, v: any) { this.filtros.push((l) => String(l[c]) !== String(v)); return this; }
+  in(c: string, v: any[]) { const s = new Set(v.map(String)); this.filtros.push((l) => s.has(String(l[c]))); return this; }
   lt(c: string, v: any) { this.filtros.push((l) => l[c] != null && l[c] < v); return this; }
   ilike(c: string, v: string) { const r = comoRegex(v); this.filtros.push((l) => r.test(sem(String(l[c] ?? "")))); return this; }
   is(c: string, v: null) { this.filtros.push((l) => l[c] == v); return this; }

@@ -3,14 +3,21 @@ import { revalidatePath } from "next/cache";
 import { exigirEquipe } from "@/lib/auth";
 import { cpfValido, somenteDigitos } from "@/lib/cpf";
 import { lerData, normalizarCabecalho } from "@/lib/csv";
-import { buscarTodos, lerPlanilha } from "@/lib/planilha";
 import { STATUS_FILIACAO, type StatusFiliacao } from "@/lib/tipos";
 
-export type ResultadoImportacao = {
-  importados?: number;
-  atualizados?: number;
-  erros?: { linha: number; motivo: string }[];
+export type ResultadoLote = {
+  importados: number;
+  atualizados: number;
+  erros: { linha: number; motivo: string }[];
   erro?: string;
+};
+
+/** Até 500 linhas por chamada; a planilha é lida no navegador e enviada em partes. */
+export type EntradaLote = {
+  cabecalho: string[];
+  /** [número da linha na planilha, células] */
+  linhas: [number, string[]][];
+  atualizar: boolean;
 };
 
 // Nomes de coluna aceitos (após normalização) para cada campo
@@ -42,50 +49,57 @@ const SINONIMOS: Record<string, string[]> = {
 const SIM = ["sim", "s", "x", "true", "1", "verdadeiro"];
 const NAO = ["nao", "n", "false", "0", "falso"];
 
-export async function importarCsv(_: ResultadoImportacao | undefined, form: FormData): Promise<ResultadoImportacao> {
-  const { supabase, entidade, pode } = await exigirEquipe("associados.importar");
-  const arquivo = form.get("arquivo");
-  if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha a planilha (.xlsx ou .csv)." };
-  if (arquivo.size > 15 * 1024 * 1024) return { erro: "Arquivo maior que 15 MB. Divida em partes." };
-  const atualizar = form.get("atualizar") === "on";
-  if (atualizar && !pode("associados.editar")) return { erro: "Seu perfil não pode alterar cadastros. Desmarque a atualização." };
+const LIMITE_LOTE = 500;
 
-  let linhas: string[][];
-  try {
-    linhas = await lerPlanilha(arquivo);
-  } catch {
-    return { erro: "Não foi possível ler o arquivo. Use .xlsx ou .csv." };
-  }
-  if (linhas.length < 2) return { erro: "O arquivo não tem linhas de dados." };
-  if (linhas.length > 10001) return { erro: "Máximo de 10.000 linhas por arquivo. Divida em partes." };
-
-  const cab = linhas[0].map(normalizarCabecalho);
+function colunas(cabecalho: string[]) {
+  const cab = cabecalho.map(normalizarCabecalho);
   const col: Record<string, number> = {};
   for (const [campo, nomes] of Object.entries(SINONIMOS)) {
     const i = cab.findIndex((c) => nomes.includes(c));
     if (i >= 0) col[campo] = i;
   }
-  if (col.cpf === undefined) return { erro: "A planilha precisa ter a coluna CPF." };
+  return col;
+}
 
-  const existentes = await buscarTodos<{ cpf: string }>((de, ate) =>
-    supabase.from("associados").select("cpf").eq("entidade_id", entidade.id).order("cpf").range(de, ate),
-  );
-  const cpfsExistentes = new Set(existentes.map((e) => e.cpf));
+/** Confere o cabeçalho antes de começar o envio. */
+export async function conferirCabecalho(cabecalho: string[], atualizar: boolean): Promise<{ erro?: string }> {
+  const { pode } = await exigirEquipe("associados.importar");
+  if (atualizar && !pode("associados.editar")) return { erro: "Seu perfil não pode alterar cadastros. Desmarque a atualização." };
+  if (!Array.isArray(cabecalho) || colunas(cabecalho.map(String)).cpf === undefined) return { erro: "A planilha precisa ter a coluna CPF." };
+  return {};
+}
+
+export async function importarLote(entrada: EntradaLote): Promise<ResultadoLote> {
+  const vazio: ResultadoLote = { importados: 0, atualizados: 0, erros: [] };
+  const { supabase, entidade, pode } = await exigirEquipe("associados.importar");
+  const { cabecalho, linhas, atualizar } = entrada ?? {};
+  if (!Array.isArray(cabecalho) || !Array.isArray(linhas) || linhas.length > LIMITE_LOTE) return { ...vazio, erro: "Lote inválido." };
+  if (atualizar && !pode("associados.editar")) return { ...vazio, erro: "Seu perfil não pode alterar cadastros. Desmarque a atualização." };
+  const col = colunas(cabecalho.map(String));
+  if (col.cpf === undefined) return { ...vazio, erro: "A planilha precisa ter a coluna CPF." };
+
+  const cpfsLote = linhas.map(([, l]) => somenteDigitos(String(l?.[col.cpf] ?? "")).padStart(11, "0")).filter(cpfValido);
+  const cpfsExistentes = new Set<string>();
+  if (cpfsLote.length) {
+    const { data, error } = await supabase.from("associados").select("cpf").eq("entidade_id", entidade.id).in("cpf", cpfsLote);
+    if (error) return { ...vazio, erro: `Falha ao consultar cadastros: ${error.message}` };
+    for (const e of data ?? []) cpfsExistentes.add(e.cpf as string);
+  }
   const { data: empresasDb } = await supabase.from("empresas").select("id, nome").eq("entidade_id", entidade.id);
   const empresas = new Map((empresasDb ?? []).map((e) => [String(e.nome).toLowerCase(), e.id as string]));
 
   const erros: { linha: number; motivo: string }[] = [];
   const novos: Record<string, unknown>[] = [];
+  const novosLinhas: number[] = [];
   const alteracoes: Record<string, unknown>[] = [];
   const vistos = new Set<string>();
   const validade = new Date();
   validade.setMonth(validade.getMonth() + entidade.validade_carteirinha_meses);
   const podeCriar = pode("associados.criar");
 
-  for (let n = 1; n < linhas.length; n++) {
-    const l = linhas[n];
+  for (const [linha, celulas] of linhas) {
+    const l = Array.isArray(celulas) ? celulas.map((c) => String(c ?? "")) : [];
     const v = (campo: string) => (col[campo] !== undefined ? (l[col[campo]] ?? "").trim() : "");
-    const linha = n + 1;
     const nome = v("nome");
     const cpf = somenteDigitos(v("cpf")).padStart(11, "0");
     if (!cpfValido(cpf)) { erros.push({ linha, motivo: `CPF inválido (${v("cpf")})` }); continue; }
@@ -155,6 +169,7 @@ export async function importarCsv(_: ResultadoImportacao | undefined, form: Form
       alteracoes.push({ cpf, ...comuns });
     } else {
       const { data_filiacao, isento: isentoNovo, status: statusNovo, ...resto } = comuns;
+      novosLinhas.push(linha);
       novos.push({
         entidade_id: entidade.id,
         cpf,
@@ -171,21 +186,24 @@ export async function importarCsv(_: ResultadoImportacao | undefined, form: Form
   }
 
   let importados = 0;
-  for (let i = 0; i < novos.length; i += 500) {
-    const lote = novos.slice(i, i + 500);
-    const { error } = await supabase.from("associados").insert(lote);
-    if (error) erros.push({ linha: 0, motivo: `Falha ao incluir o lote ${i / 500 + 1}: ${error.message}` });
-    else importados += lote.length;
+  if (novos.length) {
+    const { error } = await supabase.from("associados").insert(novos);
+    if (error) erros.push({ linha: novosLinhas[0], motivo: `Falha ao incluir as linhas ${novosLinhas[0]} a ${novosLinhas.at(-1)}: ${error.message}` });
+    else importados = novos.length;
   }
 
   let atualizados = 0;
-  for (let i = 0; i < alteracoes.length; i += 2000) {
-    const lote = alteracoes.slice(i, i + 2000);
-    const { data, error } = await supabase.rpc("atualizar_associados_em_massa", { p_entidade: entidade.id, p_linhas: lote });
-    if (error) erros.push({ linha: 0, motivo: `Falha ao atualizar o lote ${i / 2000 + 1}: ${error.message}` });
-    else atualizados += Number(data ?? 0);
+  if (alteracoes.length) {
+    const { data, error } = await supabase.rpc("atualizar_associados_em_massa", { p_entidade: entidade.id, p_linhas: alteracoes });
+    if (error) erros.push({ linha: 0, motivo: `Falha ao atualizar um lote: ${error.message}` });
+    else atualizados = Number(data ?? 0);
   }
 
-  revalidatePath("/painel/associados");
   return { importados, atualizados, erros };
+}
+
+/** Chamado no fim do envio para atualizar a lista. */
+export async function concluirImportacao() {
+  await exigirEquipe("associados.importar");
+  revalidatePath("/painel/associados");
 }
