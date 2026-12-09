@@ -13,6 +13,8 @@
     { "pattern": "mdeploy.com.br/mcad/*", "zone_name": "mdeploy.com.br" }
   ],
   "workers_dev": true,
+  // Não apaga variáveis criadas no painel (ex.: SUPABASE_SECRET_KEY) a cada deploy
+  "keep_vars": true,
   "vars": {
     "NEXT_PUBLIC_BASE_PATH": "/mcad",
     "NEXT_PUBLIC_SITE_URL": "https://mdeploy.com.br"
