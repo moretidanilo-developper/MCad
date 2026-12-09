@@ -19,11 +19,12 @@ Financeiro, Diretoria ou como um associado de exemplo. Os dados voltam ao origin
 
 ## Rodar com o Supabase
 
-1. Crie um projeto Supabase na região **São Paulo (sa-east-1)**.
+1. Use um projeto Supabase (de preferência na região São Paulo). Tudo do Mcad fica no schema **`mcad`** e no bucket **`mcad-fotos`**, sem tocar em tabelas de outros sistemas.
 2. Aplique `supabase/migrations/*.sql` (SQL Editor ou `supabase db push`).
-3. Em Authentication → Email Templates → **Magic Link**, inclua `{{ .Token }}` para o associado receber o código de 6 dígitos.
-4. Em Authentication → Multi-Factor, deixe **TOTP** habilitado (2FA obrigatório para a equipe).
-5. Crie `.env.local`:
+3. Em Project Settings → Data API → **Exposed schemas**, adicione `mcad`.
+4. Em Authentication → Email Templates → **Magic Link**, inclua `{{ .Token }}` para o associado receber o código de 6 dígitos.
+5. Em Authentication → Multi-Factor, deixe **TOTP** habilitado (2FA obrigatório para a equipe).
+6. Crie `.env.local`:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
@@ -32,11 +33,11 @@ SUPABASE_SECRET_KEY=sb_secret_...          # só no servidor
 NEXT_PUBLIC_SITE_URL=https://seu-dominio    # usado no QR Code e nos convites
 ```
 
-6. Cadastre o sindicato e o primeiro administrador (o usuário precisa existir em Authentication → Users):
+7. Cadastre o sindicato e o primeiro administrador (o usuário precisa existir em Authentication → Users):
 
 ```sql
-insert into entidades (nome, sigla, valor_mensalidade_padrao) values ('Sindicato X', 'SINDX', 35) returning id;
-insert into membros_equipe (entidade_id, user_id, nome, papel) values ('<id da entidade>', '<id do usuário>', 'Nome', 'admin');
+insert into mcad.entidades (nome, sigla, valor_mensalidade_padrao) values ('Sindicato X', 'SINDX', 35) returning id;
+insert into mcad.membros_equipe (entidade_id, user_id, nome, papel) values ('<id da entidade>', '<id do usuário>', 'Nome', 'admin');
 ```
 
 ## Onde está cada coisa

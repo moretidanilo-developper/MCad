@@ -1,3 +1,4 @@
+import { BUCKET_FOTOS } from "@/lib/demo/modo";
 import { exigirAssociado } from "@/lib/auth";
 import { data } from "@/lib/format";
 import { qrValidacao } from "@/lib/qr";
@@ -8,7 +9,7 @@ export const instant = false;
 export default async function Carteirinha() {
   const { supabase, associado: a, entidade } = await exigirAssociado();
   const [{ data: foto }, qr] = await Promise.all([
-    a.foto_path ? supabase.storage.from("fotos").createSignedUrl(a.foto_path, 600) : Promise.resolve({ data: null }),
+    a.foto_path ? supabase.storage.from(BUCKET_FOTOS).createSignedUrl(a.foto_path, 600) : Promise.resolve({ data: null }),
     qrValidacao(a.carteirinha_token),
   ]);
   const vencida = !!a.carteirinha_validade && a.carteirinha_validade < new Date().toISOString().slice(0, 10);

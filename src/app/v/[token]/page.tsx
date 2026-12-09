@@ -1,9 +1,10 @@
+import { BUCKET_FOTOS } from "@/lib/demo/modo";
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@supabase/supabase-js";
 import { data } from "@/lib/format";
 import { io } from "next/cache";
-import { MODO_DEMO } from "@/lib/demo/modo";
+import { MODO_DEMO, SCHEMA } from "@/lib/demo/modo";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Validação de carteirinha", robots: { index: false, follow: false } };
@@ -17,6 +18,7 @@ export default async function Validar({ params }: PageProps<"/v/[token]">) {
   const anon = MODO_DEMO
     ? createAdminClient()
     : createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+        db: { schema: SCHEMA },
         auth: { persistSession: false },
       });
   const { data: linhas } = UUID.test(token) ? await anon.rpc("validar_carteirinha", { p_token: token }) : { data: null };
@@ -24,7 +26,7 @@ export default async function Validar({ params }: PageProps<"/v/[token]">) {
 
   let foto: string | null = null;
   if (r?.foto_path) {
-    const { data: f } = await createAdminClient().storage.from("fotos").createSignedUrl(r.foto_path, 120);
+    const { data: f } = await createAdminClient().storage.from(BUCKET_FOTOS).createSignedUrl(r.foto_path, 120);
     foto = f?.signedUrl ?? null;
   }
   const ativo = r?.situacao === "ATIVO";

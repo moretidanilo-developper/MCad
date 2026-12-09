@@ -1,3 +1,4 @@
+import { BUCKET_FOTOS } from "@/lib/demo/modo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exigirEquipe, pode } from "@/lib/auth";
@@ -31,7 +32,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
     verFin
       ? supabase.from("mensalidades").select("*").eq("associado_id", id).order("competencia", { ascending: false }).limit(24)
       : Promise.resolve({ data: null }),
-    associado.foto_path ? supabase.storage.from("fotos").createSignedUrl(associado.foto_path, 300) : Promise.resolve({ data: null }),
+    associado.foto_path ? supabase.storage.from(BUCKET_FOTOS).createSignedUrl(associado.foto_path, 300) : Promise.resolve({ data: null }),
   ]);
   const hoje = new Date().toISOString().slice(0, 10);
 

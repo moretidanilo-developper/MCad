@@ -1,4 +1,5 @@
 "use server";
+import { BUCKET_FOTOS } from "@/lib/demo/modo";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/auth";
@@ -98,7 +99,7 @@ export async function enviarFoto(_: Resultado, form: FormData): Promise<Resultad
 
   const ext = foto.type.split("/")[1].replace("jpeg", "jpg");
   const caminho = `${entidade.id}/${id}.${ext}`;
-  const { error } = await supabase.storage.from("fotos").upload(caminho, foto, { upsert: true, contentType: foto.type });
+  const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(caminho, foto, { upsert: true, contentType: foto.type });
   if (error) return { erro: "Não foi possível enviar a foto." };
   await supabase.from("associados").update({ foto_path: caminho }).eq("id", id);
   revalidatePath(`/painel/associados/${id}`);
