@@ -28,7 +28,7 @@ export default async function EntrarPortal({ searchParams }: PageProps<"/portal/
       <p className="mb-6 mt-1 text-sm text-slate-600">
         {nascimento
           ? "Entre com seu CPF e sua data de nascimento para conferir e atualizar seus dados."
-          : "Digite seu CPF. Se for preciso, enviaremos um código de acesso para o e-mail cadastrado no sindicato."}
+          : ent ? "Digite seu CPF. Enviaremos um código de acesso para o e-mail cadastrado no sindicato." : "Digite seu CPF para continuar."}
       </p>
       <div className="mb-4"><Suspense><Erro searchParams={searchParams} /></Suspense></div>
       <EntrarDemo area="portal" />
