@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Aviso } from "@/components/ui";
 import { cpfValido, somenteDigitos } from "@/lib/cpf";
 import { normalizarCabecalho } from "@/lib/csv";
@@ -15,6 +15,9 @@ export function FormImportar({ podeAtualizar }: { podeAtualizar: boolean }) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [progresso, setProgresso] = useState<{ feito: number; total: number } | null>(null);
+  const [nomeArquivo, setNomeArquivo] = useState<string | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+  const entrada = useRef<HTMLInputElement>(null);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -23,7 +26,10 @@ export function FormImportar({ podeAtualizar }: { podeAtualizar: boolean }) {
     const atualizar = fd.get("atualizar") === "on";
     setErro(null);
     setEstado(null);
-    if (!(arquivo instanceof File) || arquivo.size === 0) return setErro("Escolha a planilha (.xlsx ou .csv).");
+    if (!(arquivo instanceof File) || arquivo.size === 0) {
+      entrada.current?.click();
+      return;
+    }
     if (/\.xls$/i.test(arquivo.name))
       return setErro("Arquivo .xls (Excel antigo) não é aceito. Abra no Excel e use Salvar como > Pasta de Trabalho do Excel (.xlsx).");
 
@@ -85,7 +91,30 @@ export function FormImportar({ podeAtualizar }: { podeAtualizar: boolean }) {
   return (
     <div className="space-y-4">
       <form onSubmit={enviar} className="cartao space-y-3">
-        <input type="file" name="arquivo" accept=".xlsx,.xls,.csv,application/vnd.ms-excel,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required className="block w-full text-sm" aria-label="Planilha (.xlsx ou .csv)" disabled={pendente} />
+        <label
+          onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
+          onDragLeave={() => setArrastando(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setArrastando(false);
+            if (!entrada.current || !e.dataTransfer.files.length) return;
+            entrada.current.files = e.dataTransfer.files;
+            setNomeArquivo(e.dataTransfer.files[0].name);
+          }}
+          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center text-sm transition ${arrastando ? "border-blue-600 bg-blue-50" : "border-slate-300 hover:border-blue-500 hover:bg-slate-50"} ${pendente ? "pointer-events-none opacity-60" : ""}`}
+        >
+          <span className="btn-secundario">{nomeArquivo ? "Trocar arquivo" : "Escolher planilha no computador"}</span>
+          <span className="text-slate-600">{nomeArquivo ? <>Arquivo escolhido: <strong>{nomeArquivo}</strong></> : "ou arraste o arquivo .xlsx ou .csv para cá"}</span>
+          <input
+            ref={entrada}
+            type="file"
+            name="arquivo"
+            accept=".xlsx,.xls,.csv,application/vnd.ms-excel,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            className="sr-only"
+            disabled={pendente}
+            onChange={(e) => { setNomeArquivo(e.currentTarget.files?.[0]?.name ?? null); setErro(null); setEstado(null); }}
+          />
+        </label>
         {podeAtualizar && (
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="atualizar" defaultChecked className="mt-1" disabled={pendente} />
