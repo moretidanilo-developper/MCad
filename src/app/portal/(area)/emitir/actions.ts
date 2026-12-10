@@ -39,3 +39,15 @@ export async function emitirMinhaCarteirinha(): Promise<Resultado> {
   revalidatePath("/portal", "layout");
   return { ok: true, msg: "Carteirinha emitida." };
 }
+
+/** "Está tudo certo": confirma os dados e já gera a carteirinha, num passo só. */
+export async function confirmarEGerar(): Promise<Resultado> {
+  const { supabase } = await exigirAssociado();
+  const { error: e1 } = await supabase.rpc("confirmar_meus_dados");
+  if (e1) return { erro: "Não foi possível confirmar os dados. Tente de novo." };
+  await supabase.rpc("confirmar_recadastramento");
+  const { error } = await supabase.rpc("emitir_minha_carteirinha");
+  revalidatePath("/portal", "layout");
+  if (error) return { erro: error.message || "Não foi possível gerar a carteirinha." };
+  return { ok: true, msg: "Carteirinha gerada." };
+}

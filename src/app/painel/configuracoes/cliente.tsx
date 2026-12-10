@@ -18,9 +18,9 @@ export function FormConfig({ e }: { e: Entidade & { nome: string } }) {
       <Campo rotulo="Meses para inadimplência" className="sm:col-span-2"><input name="meses_para_inadimplencia" type="number" min={1} defaultValue={e.meses_para_inadimplencia} className="campo" /></Campo>
       <Campo rotulo="Validade da carteirinha (meses)" className="sm:col-span-2"><input name="validade_carteirinha_meses" type="number" min={1} defaultValue={e.validade_carteirinha_meses} className="campo" /></Campo>
       <Campo rotulo="Entrada do associado no portal" className="sm:col-span-4">
-        <select name="portal_acesso" defaultValue={e.portal_acesso ?? "codigo"} className="campo">
+        <select name="portal_acesso" defaultValue={e.portal_acesso ?? "nascimento"} className="campo">
+          <option value="nascimento">CPF + data de nascimento (padrão, sem código)</option>
           <option value="codigo">CPF + código enviado ao e-mail (mais seguro)</option>
-          <option value="nascimento">CPF + data de nascimento (mais simples, sem código)</option>
         </select>
         <span className="mt-1 block text-xs text-slate-500">
           Com data de nascimento, quem souber o CPF e a data de nascimento da pessoa consegue entrar. O Mcad bloqueia após 5 tentativas erradas por hora e mudanças em dados pessoais continuam indo para aprovação da secretaria.

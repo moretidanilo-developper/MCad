@@ -62,7 +62,7 @@ export async function entrarComNascimento(estado: EstadoPortal, form: FormData):
 
   if (MODO_DEMO) {
     (await cookies()).set(COOKIE_DEMO, "associado", { httpOnly: true, sameSite: "lax", path: "/" });
-    redirect("/portal");
+    redirect("/portal/emitir");
   }
 
   // Conta própria do portal para este cadastro (não reaproveita a conta de e-mail da pessoa)
@@ -80,7 +80,8 @@ export async function entrarComNascimento(estado: EstadoPortal, form: FormData):
   const supabase = await createClient();
   const { error: eSessao } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash });
   if (eSessao) return { ...base, erro: "Não foi possível entrar agora. Tente em alguns minutos." };
-  redirect("/portal");
+  // Entrou pelo CPF: vai direto conferir os dados e gerar a carteirinha
+  redirect("/portal/emitir");
 }
 
 function mascararEmail(email: string) {

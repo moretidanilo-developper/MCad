@@ -26,10 +26,10 @@ export default async function EmitirCarteirinha() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Emitir minha carteirinha</h1>
-        <p className="text-sm text-slate-600">Para emitir, seus dados precisam estar completos e confirmados, e a foto precisa ser atual.</p>
+        <h1 className="text-xl font-semibold">Confira seus dados</h1>
+        <p className="text-sm text-slate-600">Se precisar, atualize algum dado. Estando tudo certo, é só confirmar que a carteirinha é gerada.</p>
       </div>
-      <Etapas requisitos={r} resumo={resumo} fotoUrl={(foto as { data: { signedUrl: string } | null }).data?.signedUrl ?? null} />
+      <Etapas requisitos={r} resumo={resumo} fotoUrl={(foto as { data: { signedUrl: string } | null }).data?.signedUrl ?? null} associado={a} empresa={empresa?.nome ?? null} />
     </div>
   );
 }
