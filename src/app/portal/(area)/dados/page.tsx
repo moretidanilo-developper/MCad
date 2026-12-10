@@ -28,7 +28,7 @@ export default async function MeusDados() {
       )}
       <div>
         <h1 className="text-xl font-semibold">Meus dados</h1>
-        <p className="text-sm text-slate-600">CPF {formatarCpf(associado.cpf)} · associado nº {associado.numero}</p>
+        <p className="text-sm text-slate-600">CPF {formatarCpf(associado.cpf)} · ID {associado.numero}</p>
       </div>
       {!!pendentes?.length && (
         <Aviso>Você tem {pendentes.length} atualização(ões) em análise pela secretaria, enviada(s) em {dataHora(pendentes[0].criado_em)}.</Aviso>

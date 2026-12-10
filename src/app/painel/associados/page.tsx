@@ -18,13 +18,13 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
 
   const base = supabase
     .from("associados")
-    .select("id, nome, cpf, data_nascimento, telefone, status, cidade, uf, empresas(nome)", { count: "exact" })
+    .select("id, numero, nome, cpf, data_nascimento, telefone, status, cidade, uf, empresas(nome)", { count: "exact" })
     .eq("entidade_id", entidade.id);
   const consulta = (aplicarFiltros(base as never, f) as typeof base)
     .order("nome")
     .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
   const { data, count } = await consulta;
-  const lista = (data ?? []) as unknown as (Pick<Associado, "id" | "nome" | "cpf" | "data_nascimento" | "telefone" | "status" | "cidade" | "uf"> & {
+  const lista = (data ?? []) as unknown as (Pick<Associado, "id" | "numero" | "nome" | "cpf" | "data_nascimento" | "telefone" | "status" | "cidade" | "uf"> & {
     empresas: { nome: string } | null;
   })[];
   const totalPaginas = Math.max(1, Math.ceil((count ?? 0) / POR_PAGINA));
@@ -50,7 +50,7 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
       </Titulo>
 
       <form className="cartao mb-4 grid gap-3 sm:grid-cols-5" role="search">
-        <input name="q" defaultValue={f.q} placeholder="Nome ou CPF" aria-label="Nome ou CPF" className="campo sm:col-span-2" />
+        <input name="q" defaultValue={f.q} placeholder="Nome, CPF ou ID" aria-label="Nome, CPF ou ID" className="campo sm:col-span-2" />
         <select name="status" defaultValue={f.status ?? ""} aria-label="Situação" className="campo">
           <option value="">Todas as situações</option>
           {STATUS_FILIACAO.map((s) => <option key={s} value={s}>{ROTULO_STATUS[s]}</option>)}
@@ -68,11 +68,12 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
       <div className="cartao overflow-x-auto p-0">
         <table className="tabela">
           <thead>
-            <tr><th>Nome completo</th><th>Data de nascimento</th><th>CPF</th><th>Telefone</th><th>Empresa/Órgão</th><th>Cidade</th><th>UF</th><th>Situação</th></tr>
+            <tr><th>ID</th><th>Nome completo</th><th>Data de nascimento</th><th>CPF</th><th>Telefone</th><th>Empresa/Órgão</th><th>Cidade</th><th>UF</th><th>Situação</th></tr>
           </thead>
           <tbody>
             {lista.map((a) => (
               <tr key={a.id} className="hover:bg-slate-50">
+                <td className="tabular-nums text-slate-600">{a.numero}</td>
                 <td><Link href={`/painel/associados/${a.id}`} className="link font-medium">{a.nome}</Link></td>
                 <td className="tabular-nums">{formatarData(a.data_nascimento)}</td>
                 <td className="whitespace-nowrap tabular-nums">{formatarCpf(a.cpf)}</td>
@@ -84,7 +85,7 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
               </tr>
             ))}
             {lista.length === 0 && (
-              <tr><td colSpan={8} className="py-8 text-center text-slate-500">Nenhum associado encontrado.</td></tr>
+              <tr><td colSpan={9} className="py-8 text-center text-slate-500">Nenhum associado encontrado.</td></tr>
             )}
           </tbody>
         </table>

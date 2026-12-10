@@ -64,7 +64,7 @@ export default async function Carteirinha({ searchParams }: PageProps<"/portal">
           )}
           <dl className="min-w-0 space-y-1 text-sm">
             <dt className="text-xs opacity-70">Nome</dt><dd className="font-semibold leading-tight">{a.nome}</dd>
-            <dt className="text-xs opacity-70">Nº de associado</dt><dd className="font-mono">{String(a.numero).padStart(6, "0")}</dd>
+            <dt className="text-xs opacity-70">ID do associado</dt><dd className="font-mono">{String(a.numero).padStart(6, "0")}</dd>
             <dt className="text-xs opacity-70">Validade</dt><dd>{data(a.carteirinha_validade)}</dd>
           </dl>
         </div>

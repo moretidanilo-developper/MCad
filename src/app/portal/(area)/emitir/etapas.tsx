@@ -29,7 +29,18 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
     });
   }
 
+  const pendencias = [
+    ...(completo ? [] : [`preencher ${r.faltando.join(", ")}`]),
+    ...(r.foto_ok ? [] : ["enviar uma foto atual (tirar na hora ou escolher do aparelho)"]),
+  ];
+
   function gerar() {
+    if (!podeGerar) {
+      setEstado({ erro: `Ainda falta ${pendencias.join(" e ")}. Depois toque de novo em "Está tudo certo".` });
+      if (!completo) { setEditando(true); setTimeout(() => document.getElementById("form-dados")?.scrollIntoView({ behavior: "smooth" }), 50); }
+      else document.getElementById("bloco-foto")?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
     iniciar(async () => {
       const res: Resultado = await confirmarEGerar().catch(() => ({ erro: "Falha de conexão. Tente de novo." }));
       setEstado(res);
@@ -47,6 +58,12 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
 
   return (
     <div className="space-y-4">
+      {pendencias.length > 0 && (
+        <div className="rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-semibold">Para gerar sua carteirinha, falta:</p>
+          <ul className="mt-1 list-disc pl-5">{pendencias.map((p) => <li key={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</li>)}</ul>
+        </div>
+      )}
       <section className="cartao space-y-3">
         <h2 className="font-semibold">Seus dados</h2>
         {!completo && (
@@ -65,13 +82,14 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
       </section>
 
       {editando && (
-        <div className="space-y-2">
+        <div id="form-dados" className="space-y-2">
+          <p className="text-sm font-medium">Corrija ou complete abaixo e toque em salvar no fim do formulário.</p>
           <FormDados a={associado} empresa={empresa} />
           {completo && <button type="button" className="link text-sm" onClick={() => setEditando(false)}>Fechar sem alterar</button>}
         </div>
       )}
 
-      <section className="cartao space-y-3">
+      <section id="bloco-foto" className="cartao space-y-3">
         <h2 className="font-semibold">Sua foto</h2>
         <div className="flex items-start gap-4">
           {fotoUrl ? (
@@ -90,13 +108,13 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
       </section>
 
       <section className="cartao space-y-2 border-2 border-marca-600">
-        <button type="button" className="btn-primario w-full py-3 text-base" disabled={!podeGerar || pendente} onClick={gerar}>
+        <button type="button" className="btn-primario w-full py-3 text-base" disabled={pendente} onClick={gerar}>
           {pendente ? "Aguarde…" : "Está tudo certo, gerar minha carteirinha"}
         </button>
         <p className="text-xs text-slate-500">
           {podeGerar
             ? "Ao clicar, você confirma que os dados acima estão corretos."
-            : !completo ? "Complete os dados que faltam e salve para liberar." : "Envie uma foto atual para liberar."}
+            : "Conclua o que falta (aviso no alto da página) para a carteirinha ser gerada."}
         </p>
       </section>
 

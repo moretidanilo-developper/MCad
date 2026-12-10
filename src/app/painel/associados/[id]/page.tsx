@@ -43,7 +43,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
         <span className="mr-3">{associado.nome}</span>
         <SeloStatus status={associado.status} />
       </Titulo>
-      {novo && <div className="mb-4"><Aviso tipo="ok">Associado cadastrado com o número {associado.numero}.</Aviso></div>}
+      {novo && <div className="mb-4"><Aviso tipo="ok">Associado cadastrado com o ID {associado.numero}.</Aviso></div>}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
@@ -66,7 +66,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
                 <div className="flex h-28 w-24 items-center justify-center rounded bg-slate-100 text-xs text-slate-500">Sem foto</div>
               )}
               <dl className="text-sm">
-                <dt className="text-slate-500">Número</dt><dd className="mb-1 font-medium">{associado.numero}</dd>
+                <dt className="text-slate-500">ID</dt><dd className="mb-1 font-medium">{associado.numero}</dd>
                 <dt className="text-slate-500">Filiação</dt><dd className="mb-1">{data(associado.data_filiacao)}</dd>
                 <dt className="text-slate-500">Validade</dt><dd>{data(associado.carteirinha_validade)}</dd>
               </dl>
