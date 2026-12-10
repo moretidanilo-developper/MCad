@@ -1,7 +1,5 @@
 import "server-only";
-import { enviarEmail, temSmtp } from "@/lib/email/enviar";
-import { emailAcessoLiberado, emailConvite } from "@/lib/email/modelos";
-import { urlPublica } from "@/lib/qr";
+import { MODO_DEMO } from "@/lib/demo/modo";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 async function acharUsuario(email: string) {
@@ -15,47 +13,52 @@ async function acharUsuario(email: string) {
   return null;
 }
 
+/** Senha provisória legível (sem 0/O, 1/l/I), ex.: Kp7r-x3Mw-9tQe. */
+export function gerarSenhaProvisoria() {
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const b = crypto.getRandomValues(new Uint8Array(12));
+  const s = Array.from(b, (x) => letras[x % letras.length]).join("");
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`;
+}
+
 /**
- * Convida alguém para a equipe de um cliente e devolve o id do usuário.
- * O e-mail sai pelo SMTP do cliente (ou da plataforma). Sem nenhum SMTP,
- * usa o envio padrão do Supabase. Quem já tem conta no projeto (por exemplo,
- * usa outro sistema) é reaproveitado e recebe um aviso de acesso liberado.
+ * Cria o acesso com senha provisória (troca obrigatória no 1º acesso) e devolve a senha
+ * para quem cadastrou repassar à pessoa. O login é compartilhado com outros sistemas da
+ * Mdeploy: quem já tem conta é reaproveitado SEM mudar a senha dele.
  */
-export async function convidarOuAchar(
-  email: string,
-  nome: string,
-  entidade: { id: string; nome: string },
-): Promise<{ userId: string | null; aviso?: string }> {
+export async function criarAcessoComSenha(email: string, nome: string): Promise<{ userId: string | null; senha?: string; aviso?: string }> {
+  const senha = gerarSenhaProvisoria();
+  if (MODO_DEMO) return { userId: crypto.randomUUID(), senha };
   const admin = createAdminClient();
-  const redirectTo = await urlPublica("/auth/confirmar");
-
-  if (!(await temSmtp(entidade.id))) {
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo, data: { nome } });
-    if (data?.user) return { userId: data.user.id };
-    if (error) {
-      const userId = await acharUsuario(email);
-      return {
-        userId,
-        aviso: userId
-          ? `${email} já tinha conta (usada em outro sistema da Mdeploy), então não recebe convite: entra em /mcad/entrar com a mesma senha ou usa "Esqueci minha senha".`
-          : undefined,
-      };
-    }
-    return { userId: null };
-  }
-
-  const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email, options: { data: { nome }, redirectTo } });
-  if (data?.user && data.properties?.hashed_token) {
-    const link = await urlPublica(`/auth/confirmar?token_hash=${data.properties.hashed_token}&type=invite`);
-    const envio = await enviarEmail(entidade.id, { para: email, ...emailConvite(entidade.nome, nome, link) });
-    return { userId: data.user.id, aviso: envio.ok ? undefined : "O acesso foi criado, mas o e-mail de convite não foi enviado. Confira a configuração de e-mail." };
-  }
-  if (!error) return { userId: null };
-
-  const userId = await acharUsuario(email);
+  const { data, error } = await admin.auth.admin.createUser({
+    email, password: senha, email_confirm: true,
+    user_metadata: { nome },
+    app_metadata: { mcad_trocar_senha: true, mcad_conta: true },
+  });
+  if (data?.user) return { userId: data.user.id, senha };
+  const userId = error ? await acharUsuario(email) : null;
   if (userId) {
-    const envio = await enviarEmail(entidade.id, { para: email, ...emailAcessoLiberado(entidade.nome, nome, await urlPublica("/entrar")) });
-    return { userId, aviso: envio.ok ? undefined : "O acesso foi liberado, mas o aviso por e-mail não foi enviado." };
+    return {
+      userId,
+      aviso: `${email} já tem conta em outro sistema da Mdeploy, então não foi criada senha provisória: a pessoa entra em /mcad/entrar com a senha que já usa (ou "Esqueci minha senha").`,
+    };
   }
   return { userId: null };
+}
+
+/** Gera nova senha provisória para quem foi criado pelo Mcad (contas de outros sistemas não são alteradas). */
+export async function redefinirSenhaProvisoria(userId: string): Promise<{ senha?: string; erro?: string }> {
+  const senha = gerarSenhaProvisoria();
+  if (MODO_DEMO) return { senha };
+  const admin = createAdminClient();
+  const { data } = await admin.auth.admin.getUserById(userId);
+  if (!data?.user) return { erro: "Usuário não encontrado." };
+  if (!data.user.app_metadata?.mcad_conta) {
+    return { erro: "Esta pessoa usa uma conta de outro sistema da Mdeploy. Peça para ela usar \"Esqueci minha senha\" na tela de entrada." };
+  }
+  const { error } = await admin.auth.admin.updateUserById(userId, {
+    password: senha,
+    app_metadata: { ...data.user.app_metadata, mcad_trocar_senha: true },
+  });
+  return error ? { erro: "Não foi possível gerar a nova senha." } : { senha };
 }

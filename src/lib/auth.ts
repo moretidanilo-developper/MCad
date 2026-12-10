@@ -32,6 +32,7 @@ const carregarEquipe = cache(async () => {
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
   if (!claims) redirect("/entrar");
+  if (precisaTrocarSenha(claims)) redirect("/entrar/definir-senha");
 
   // Superadmin dentro do painel de um cliente (aberto pela Plataforma): acesso de administrador
   const clienteAberto = (await cookies()).get(COOKIE_CLIENTE_PLATAFORMA)?.value;
@@ -96,6 +97,7 @@ export const exigirSuperadmin = cache(async () => {
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
   if (!claims) redirect("/entrar");
+  if (precisaTrocarSenha(claims)) redirect("/entrar/definir-senha");
   const { data: sa } = await supabase.from("superadmins").select("nome, ativo").eq("user_id", claims.sub).maybeSingle();
   if (!sa?.ativo) redirect("/entrar?erro=sem-acesso");
   if (claims.aal !== "aal2") redirect("/entrar/2fa");
@@ -132,3 +134,8 @@ export const exigirAssociado = cache(async () => {
 
   return { supabase, associado: associado as Associado, entidade: entidade as Entidade };
 });
+
+/** Conta criada com senha provisória que ainda não foi trocada. */
+export function precisaTrocarSenha(claims: { app_metadata?: unknown } | null | undefined) {
+  return (claims?.app_metadata as { mcad_trocar_senha?: boolean } | undefined)?.mcad_trocar_senha === true;
+}

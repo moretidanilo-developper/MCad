@@ -1,6 +1,6 @@
 "use client";
 import { useFormulario } from "@/lib/use-formulario";
-import { alterarUsuario, convidarUsuario } from "./actions";
+import { alterarUsuario, convidarUsuario, novaSenhaProvisoria } from "./actions";
 import { ResultadoForm } from "@/components/resultado-form";
 
 type PerfilOpcao = { id: string; nome: string; administrador: boolean };
@@ -15,7 +15,7 @@ export function FormConvite({ perfis }: { perfis: PerfilOpcao[] }) {
         <option value="" disabled>Perfil de acesso…</option>
         {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
       </select>
-      <button className="btn-primario" disabled={pendente}>{pendente ? "Enviando…" : "Convidar usuário"}</button>
+      <button className="btn-primario" disabled={pendente}>{pendente ? "Criando…" : "Criar usuário"}</button>
       <div className="sm:col-span-4"><ResultadoForm estado={estado} /></div>
     </form>
   );
@@ -50,6 +50,17 @@ export function BotaoAtivo({ id, ativo }: { id: string; ativo: boolean }) {
       <input type="hidden" name="ativo" value={String(!ativo)} />
       <button className="text-sm text-slate-600 hover:underline" disabled={pendente}>{ativo ? "Bloquear acesso" : "Reativar"}</button>
       {estado?.erro && <span className="text-xs text-red-700">{estado.erro}</span>}
+    </form>
+  );
+}
+
+export function BotaoNovaSenha({ id, nome }: { id: string; nome: string }) {
+  const [estado, acao, pendente] = useFormulario(novaSenhaProvisoria, undefined);
+  return (
+    <form onSubmit={(e) => { if (!confirm(`Gerar nova senha provisória para ${nome}? A senha atual deixa de valer.`)) { e.preventDefault(); return; } acao(e); }} className="space-y-2">
+      <input type="hidden" name="id" value={id} />
+      {!estado?.senha && <button className="text-sm text-slate-600 hover:underline" disabled={pendente}>Nova senha provisória</button>}
+      {estado && <ResultadoForm estado={estado} />}
     </form>
   );
 }

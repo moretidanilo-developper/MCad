@@ -26,6 +26,7 @@ function CamposConta({ c }: { c?: ContaCliente }) {
 
 export function FormNovoCliente() {
   const [estado, acao, pendente] = useFormulario(criarCliente, undefined);
+  if (estado?.cliente) return <ResultadoForm estado={estado} />;
   return (
     <form onSubmit={acao} className="grid gap-4 sm:grid-cols-6">
       <h2 className="font-semibold sm:col-span-6">Dados da conta</h2>
@@ -34,12 +35,12 @@ export function FormNovoCliente() {
         <input name="valor_mensalidade_padrao" defaultValue="0,00" inputMode="decimal" className="campo" />
       </Campo>
       <h2 className="mt-4 font-semibold sm:col-span-6">Primeiro administrador do cliente</h2>
-      <p className="-mt-2 text-sm text-slate-600 sm:col-span-6">Recebe um convite por e-mail para criar a senha e configurar o 2FA. Depois, ele mesmo cadastra a equipe.</p>
+      <p className="-mt-2 text-sm text-slate-600 sm:col-span-6">O sistema gera uma senha provisória para você repassar. No primeiro acesso, ele é obrigado a criar a própria senha e configurar o 2FA. Depois, ele mesmo cadastra os usuários do cliente.</p>
       <Campo rotulo="Nome" className="sm:col-span-3"><input name="admin_nome" required className="campo" /></Campo>
       <Campo rotulo="E-mail" className="sm:col-span-3"><input name="admin_email" type="email" required className="campo" /></Campo>
       <div className="space-y-2 sm:col-span-6">
         <ResultadoForm estado={estado} />
-        <button className="btn-primario" disabled={pendente}>{pendente ? "Criando…" : "Criar cliente e enviar convite"}</button>
+        <button className="btn-primario" disabled={pendente}>{pendente ? "Criando…" : "Criar cliente e administrador"}</button>
       </div>
     </form>
   );
@@ -80,7 +81,7 @@ export function FormNovoAdministrador({ id }: { id: string }) {
       <input type="hidden" name="id" value={id} />
       <input name="admin_nome" placeholder="Nome" required className="campo" aria-label="Nome" />
       <input name="admin_email" type="email" placeholder="E-mail" required className="campo" aria-label="E-mail" />
-      <button className="btn-secundario" disabled={pendente}>{pendente ? "Enviando…" : "Convidar administrador"}</button>
+      <button className="btn-secundario" disabled={pendente}>{pendente ? "Criando…" : "Adicionar administrador"}</button>
       <div className="sm:col-span-3"><ResultadoForm estado={estado} /></div>
     </form>
   );

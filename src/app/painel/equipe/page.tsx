@@ -1,7 +1,7 @@
 import { exigirEquipe } from "@/lib/auth";
 import { Titulo } from "@/components/ui";
 import { AbasEquipe } from "./abas";
-import { BotaoAtivo, FormConvite, SeletorPerfil } from "./cliente";
+import { BotaoAtivo, BotaoNovaSenha, FormConvite, SeletorPerfil } from "./cliente";
 
 
 export default async function Usuarios() {
@@ -20,9 +20,9 @@ export default async function Usuarios() {
       <Titulo>Usuários e perfis</Titulo>
       <AbasEquipe atual="usuarios" />
       <section className="cartao mb-6">
-        <h2 className="mb-1 font-semibold">Convidar usuário</h2>
+        <h2 className="mb-1 font-semibold">Novo usuário</h2>
         <p className="mb-4 text-sm text-slate-600">
-          A pessoa recebe um e-mail para criar a senha e configurar a verificação em duas etapas. O perfil define o que ela pode ver e fazer.
+          O sistema gera uma senha provisória para você repassar. No primeiro acesso, a pessoa cria a própria senha e configura a verificação em duas etapas. O perfil define o que ela pode ver e fazer.
         </p>
         <FormConvite perfis={concediveis} />
       </section>
@@ -45,7 +45,7 @@ export default async function Usuarios() {
                     )}
                   </td>
                   <td>{m.ativo ? "Ativo" : <span className="text-slate-500">Bloqueado</span>}</td>
-                  <td>{!travado && <BotaoAtivo id={m.id} ativo={m.ativo} />}</td>
+                  <td className="space-y-1">{!travado && <><BotaoAtivo id={m.id} ativo={m.ativo} />{m.ativo && <BotaoNovaSenha id={m.id} nome={m.nome} />}</>}</td>
                 </tr>
               );
             })}

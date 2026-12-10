@@ -1,5 +1,5 @@
 "use server";
-import { convidarOuAchar } from "@/lib/convite";
+import { criarAcessoComSenha, redefinirSenhaProvisoria } from "@/lib/convite";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/auth";
@@ -17,16 +17,27 @@ export async function convidarUsuario(_: Resultado, form: FormData): Promise<Res
   if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { erro: "Informe nome e e-mail válidos." };
   if (!perfil_id) return { erro: "Escolha o perfil de acesso." };
 
-  const { userId, aviso } = await convidarOuAchar(email, nome, { id: entidade.id, nome: entidade.sigla ?? entidade.nome });
-  if (!userId) return { erro: "Não foi possível enviar o convite." };
+  const { userId, senha, aviso } = await criarAcessoComSenha(email, nome);
+  if (!userId) return { erro: "Não foi possível criar o acesso." };
 
   const { error: e2 } = await supabase
     .from("membros_equipe")
     .upsert({ entidade_id: entidade.id, user_id: userId, nome, email, perfil_id, ativo: true }, { onConflict: "entidade_id,user_id" });
   if (e2) return { erro: erroBanco(e2.message) };
   revalidatePath("/painel/equipe");
-  if (aviso) return { erro: aviso };
-  return { ok: true, msg: `Convite enviado para ${email}.` };
+  return { ok: true, msg: `Usuário cadastrado: ${email}.`, senha, aviso };
+}
+
+/** Nova senha provisória para um usuário da equipe (esqueceu a senha, por exemplo). */
+export async function novaSenhaProvisoria(_: Resultado, form: FormData): Promise<Resultado> {
+  const { supabase, membro } = await exigirEquipe("equipe.gerir");
+  const id = String(form.get("id"));
+  if (id === membro.id) return { erro: "Para trocar a sua própria senha, use \"Esqueci minha senha\" na tela de entrada." };
+  const { data: alvo } = await supabase.from("membros_equipe").select("user_id, email").eq("id", id).maybeSingle();
+  if (!alvo?.user_id) return { erro: "Usuário não encontrado." };
+  const r = await redefinirSenhaProvisoria(alvo.user_id as string);
+  if (r.erro) return { erro: r.erro };
+  return { ok: true, msg: `Nova senha provisória para ${alvo.email}.`, senha: r.senha };
 }
 
 export async function alterarUsuario(_: Resultado, form: FormData): Promise<Resultado> {

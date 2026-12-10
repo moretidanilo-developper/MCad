@@ -34,7 +34,7 @@ export default async function Configuracoes() {
       <section className="cartao mb-6">
         <h2 className="mb-1 font-semibold">E-mail de envio (SMTP)</h2>
         <p className="mb-4 text-sm text-slate-600">
-          Os e-mails do sistema (código de acesso do associado, convites da equipe) saem por este servidor, com o nome e o endereço do sindicato.
+          Os e-mails do sistema (código de acesso do associado, recuperação de senha da equipe) saem por este servidor, com o nome e o endereço do sindicato.
           {email ? (email.testado_em ? ` Último teste com sucesso em ${dataHora(email.testado_em)}.` : " Ainda não testado.") : " Enquanto não for configurado, o Mcad usa o envio padrão, com limite baixo de mensagens por hora."}
         </p>
         <FormEmail c={email} />

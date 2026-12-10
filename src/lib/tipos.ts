@@ -89,4 +89,4 @@ export interface Mensalidade {
   forma_pagamento: string | null;
 }
 
-export type Resultado = { ok?: boolean; erro?: string; msg?: string } | undefined;
+export type Resultado = { ok?: boolean; erro?: string; msg?: string; senha?: string; aviso?: string; cliente?: string } | undefined;

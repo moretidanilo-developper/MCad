@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { COOKIE_CLIENTE_PLATAFORMA, exigirSuperadmin } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { cnpjValido, soDigitos } from "@/lib/cnpj";
-import { convidarOuAchar } from "@/lib/convite";
+import { criarAcessoComSenha } from "@/lib/convite";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Resultado } from "@/lib/tipos";
 
@@ -33,20 +33,19 @@ function validar(d: ReturnType<typeof dadosConta>): string | null {
 
 const erroCnpj = (m?: string) => (m?.includes("duplicate") || m?.includes("23505") ? "Já existe um cliente com esse CNPJ." : "Não foi possível salvar.");
 
-/** Cria o 1º administrador do cliente (convite por e-mail) com o perfil Administrador. */
-async function vincularAdministrador(entidadeId: string, nome: string, email: string): Promise<string | null> {
+/** Cria o 1º administrador do cliente (senha provisória) com o perfil Administrador. */
+async function vincularAdministrador(entidadeId: string, nome: string, email: string): Promise<{ erro?: string; senha?: string; aviso?: string }> {
   // service role: o cliente ainda não tem ninguém que possa conceder acesso
   const admin = createAdminClient();
-  const { data: ent } = await admin.from("entidades").select("nome, sigla").eq("id", entidadeId).single();
-  const { userId, aviso } = await convidarOuAchar(email, nome, { id: entidadeId, nome: ent?.sigla ?? ent?.nome ?? "Mcad" });
-  if (!userId) return "Cliente salvo, mas não foi possível enviar o convite ao administrador.";
+  const { userId, senha, aviso } = await criarAcessoComSenha(email, nome);
+  if (!userId) return { erro: "Não foi possível criar o acesso do administrador." };
   const { data: perfil } = await admin.from("perfis_acesso").select("id").eq("entidade_id", entidadeId).eq("administrador", true).limit(1).maybeSingle();
-  if (!perfil) return "Cliente salvo, mas o perfil Administrador não foi encontrado.";
+  if (!perfil) return { erro: "O perfil Administrador do cliente não foi encontrado." };
   const { error } = await admin.from("membros_equipe").upsert(
     { entidade_id: entidadeId, user_id: userId, nome, email, perfil_id: perfil.id, ativo: true },
     { onConflict: "entidade_id,user_id" },
   );
-  return error ? "Cliente salvo, mas não foi possível cadastrar o administrador." : aviso ?? null;
+  return error ? { erro: "Não foi possível cadastrar o administrador." } : { senha, aviso };
 }
 
 export async function criarCliente(_: Resultado, form: FormData): Promise<Resultado> {
@@ -66,9 +65,11 @@ export async function criarCliente(_: Resultado, form: FormData): Promise<Result
     .single();
   if (error) return { erro: erroCnpj(error.message) };
 
-  const problema = await vincularAdministrador(data.id, adminNome, adminEmail);
+  const r = await vincularAdministrador(data.id, adminNome, adminEmail);
   revalidatePath("/plataforma");
-  redirect(`/plataforma/clientes/${data.id}?${problema ? `aviso=${encodeURIComponent(problema)}` : "criado=1"}`);
+  if (r.erro) redirect(`/plataforma/clientes/${data.id}?aviso=${encodeURIComponent(`Cliente salvo, mas: ${r.erro}`)}`);
+  // A senha provisória aparece só agora, na tela de quem criou (não vai para a URL)
+  return { ok: true, msg: `Cliente criado. Acesso do administrador: ${adminEmail}`, senha: r.senha, aviso: r.aviso, cliente: data.id };
 }
 
 export async function salvarCliente(_: Resultado, form: FormData): Promise<Resultado> {
@@ -97,10 +98,10 @@ export async function adicionarAdministrador(_: Resultado, form: FormData): Prom
   const nome = texto(form, "admin_nome");
   const email = texto(form, "admin_email")?.toLowerCase();
   if (!nome || !email || !emailOk(email)) return { erro: "Informe nome e e-mail válidos." };
-  const problema = await vincularAdministrador(String(form.get("id")), nome, email);
-  if (problema) return { erro: problema.replace("Cliente salvo, mas n", "N") };
+  const r = await vincularAdministrador(String(form.get("id")), nome, email);
+  if (r.erro) return { erro: r.erro };
   revalidatePath("/plataforma", "layout");
-  return { ok: true, msg: `Convite enviado para ${email}.` };
+  return { ok: true, msg: `Administrador cadastrado: ${email}.`, senha: r.senha, aviso: r.aviso };
 }
 
 /** Abre o painel de um cliente com acesso de administrador (fica registrado na auditoria do cliente). */

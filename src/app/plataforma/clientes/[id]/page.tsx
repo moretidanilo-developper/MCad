@@ -30,7 +30,7 @@ export default async function Cliente({ params, searchParams }: PageProps<"/plat
           : <span className="align-middle rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Suspenso</span>}
       </Titulo>
       <div className="mb-4 space-y-2">
-        {criado && <Aviso tipo="ok">Cliente criado. O convite foi enviado ao administrador.</Aviso>}
+        {criado && <Aviso tipo="ok">Cliente criado.</Aviso>}
         {typeof aviso === "string" && <Aviso tipo="erro">{aviso}</Aviso>}
         {!conta.ativo && <Aviso tipo="erro">Cliente suspenso: a equipe não consegue entrar e as carteirinhas aparecem como inativas na validação.</Aviso>}
       </div>

@@ -59,7 +59,7 @@ export const MODULOS = [
   {
     id: "equipe",
     nome: "Usuários e perfis",
-    descricao: "Convidar usuários e definir permissões",
+    descricao: "Criar usuários e definir permissões",
     acoes: [{ id: "gerir", nome: "Gerenciar" }],
   },
   {

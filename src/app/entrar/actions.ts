@@ -10,11 +10,13 @@ import { urlPublica } from "@/lib/qr";
 
 export async function entrarEquipe(_: Resultado, form: FormData): Promise<Resultado> {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: String(form.get("email") ?? "").trim(),
     password: String(form.get("senha") ?? ""),
   });
   if (error) return { erro: "E-mail ou senha incorretos." };
+  // 1º acesso com senha provisória: troca obrigatória antes do 2FA
+  if (data.user?.app_metadata?.mcad_trocar_senha === true) redirect("/entrar/definir-senha");
   redirect("/entrar/2fa");
 }
 
@@ -23,8 +25,19 @@ export async function definirSenha(_: Resultado, form: FormData): Promise<Result
   if (senha.length < 10) return { erro: "Use pelo menos 10 caracteres." };
   if (senha !== form.get("confirmacao")) return { erro: "As senhas não conferem." };
   const supabase = await createClient();
+  const { data: atual } = await supabase.auth.getUser();
+  if (!atual.user) return { erro: "Sua sessão expirou. Entre de novo com o e-mail e a senha provisória." };
   const { error } = await supabase.auth.updateUser({ password: senha });
-  if (error) return { erro: "Não foi possível salvar a senha. Abra o link do convite novamente." };
+  if (error?.code === "same_password") return { erro: "A nova senha precisa ser diferente da senha provisória." };
+  if (error?.code === "weak_password") return { erro: "Senha fraca. Misture letras, números e símbolos." };
+  if (error) return { erro: "Não foi possível salvar a senha. Entre de novo e tente outra vez." };
+  if (atual.user.app_metadata?.mcad_trocar_senha === true) {
+    // Só o servidor mexe em app_metadata; depois renova a sessão para o token já sair sem a marca
+    await createAdminClient().auth.admin.updateUserById(atual.user.id, {
+      app_metadata: { ...atual.user.app_metadata, mcad_trocar_senha: false },
+    });
+    await supabase.auth.refreshSession();
+  }
   redirect("/entrar/2fa");
 }
 
