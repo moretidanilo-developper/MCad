@@ -16,7 +16,7 @@ export function FormConfig({ e }: { e: Entidade & { nome: string } }) {
       </Campo>
       <Campo rotulo="Dia de vencimento" className="sm:col-span-2"><input name="dia_vencimento" type="number" min={1} max={28} defaultValue={e.dia_vencimento} className="campo" /></Campo>
       <Campo rotulo="Meses para inadimplência" className="sm:col-span-2"><input name="meses_para_inadimplencia" type="number" min={1} defaultValue={e.meses_para_inadimplencia} className="campo" /></Campo>
-      <Campo rotulo="Validade da carteirinha (meses)" className="sm:col-span-2"><input name="validade_carteirinha_meses" type="number" min={1} defaultValue={e.validade_carteirinha_meses} className="campo" /></Campo>
+      <Campo rotulo="Validade da credencial (meses)" className="sm:col-span-2"><input name="validade_carteirinha_meses" type="number" min={1} defaultValue={e.validade_carteirinha_meses} className="campo" /></Campo>
       <Campo rotulo="Entrada do associado no portal" className="sm:col-span-4">
         <select name="portal_acesso" defaultValue={e.portal_acesso ?? "nascimento"} className="campo">
           <option value="nascimento">CPF + data de nascimento (padrão, sem código)</option>

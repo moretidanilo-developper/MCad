@@ -254,3 +254,8 @@ body {
 [data-tema="escuro"] [data-tema="claro"] :is(.bg-white, .cartao, .campo, .btn-secundario) {
   background-color: #ffffff;
 }
+
+/* Credencial: na impressão sai no tamanho real de cartão (85,6 × 54 mm), com linha de corte */
+@media print {
+  .credencial { width: 85.6mm !important; max-width: none !important; outline: 0.2mm dashed #94a3b8; outline-offset: 1mm; }
+}

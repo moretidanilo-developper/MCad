@@ -80,7 +80,7 @@ export async function entrarComNascimento(estado: EstadoPortal, form: FormData):
   const supabase = await createClient();
   const { error: eSessao } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash });
   if (eSessao) return { ...base, erro: "Não foi possível entrar agora. Tente em alguns minutos." };
-  // Entrou pelo CPF: vai direto conferir os dados e gerar a carteirinha
+  // Entrou pelo CPF: vai direto conferir os dados e gerar a credencial
   redirect("/portal/emitir");
 }
 

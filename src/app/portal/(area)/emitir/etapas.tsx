@@ -51,7 +51,7 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
   if (!r.situacao_ok) {
     return (
       <p className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
-        Sua situação no sindicato não permite gerar a carteirinha agora. Procure a secretaria.
+        Sua situação no sindicato não permite gerar a credencial agora. Procure a secretaria.
       </p>
     );
   }
@@ -60,7 +60,7 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
     <div className="space-y-4">
       {pendencias.length > 0 && (
         <div className="rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-semibold">Para gerar sua carteirinha, falta:</p>
+          <p className="font-semibold">Para gerar sua credencial, falta:</p>
           <ul className="mt-1 list-disc pl-5">{pendencias.map((p) => <li key={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</li>)}</ul>
         </div>
       )}
@@ -68,7 +68,7 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
         <h2 className="font-semibold">Seus dados</h2>
         {!completo && (
           <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-            Para gerar a carteirinha, complete: <b>{r.faltando.join(", ")}</b>.
+            Para gerar a credencial, complete: <b>{r.faltando.join(", ")}</b>.
           </p>
         )}
         <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
@@ -101,7 +101,7 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
           <p className="text-sm text-slate-600">
             {r.foto_ok
               ? "Foto atual. Pode trocar se quiser."
-              : "A carteirinha precisa de uma foto atual: de frente, rosto inteiro visível, sem óculos escuros ou boné, com fundo claro."}
+              : "A credencial precisa de uma foto atual: de frente, rosto inteiro visível, sem óculos escuros ou boné, com fundo claro."}
           </p>
         </div>
         <CapturaFoto selfie temFoto={!!fotoUrl} desabilitado={pendente} onFoto={enviarFoto} onErro={(erro) => setEstado({ erro })} />
@@ -109,12 +109,12 @@ export function Etapas({ requisitos: r, resumo, fotoUrl, associado, empresa }: {
 
       <section className="cartao space-y-2 border-2 border-marca-600">
         <button type="button" className="btn-primario w-full py-3 text-base" disabled={pendente} onClick={gerar}>
-          {pendente ? "Aguarde…" : "Está tudo certo, gerar minha carteirinha"}
+          {pendente ? "Aguarde…" : "Está tudo certo, gerar minha credencial"}
         </button>
         <p className="text-xs text-slate-500">
           {podeGerar
             ? "Ao clicar, você confirma que os dados acima estão corretos."
-            : "Conclua o que falta (aviso no alto da página) para a carteirinha ser gerada."}
+            : "Conclua o que falta (aviso no alto da página) para a credencial ser gerada."}
         </p>
       </section>
 

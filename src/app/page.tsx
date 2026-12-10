@@ -9,7 +9,7 @@ export default function Inicio() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link href="/portal/entrar" className="cartao block hover:border-marca-600">
           <h2 className="text-lg font-semibold">Sou associado</h2>
-          <p className="mt-1 text-sm text-slate-600">Atualize seus dados, veja sua carteirinha e suas mensalidades.</p>
+          <p className="mt-1 text-sm text-slate-600">Atualize seus dados, veja sua credencial e suas mensalidades.</p>
         </Link>
         <Link href="/entrar" className="cartao block hover:border-marca-600">
           <h2 className="text-lg font-semibold">Equipe do sindicato</h2>

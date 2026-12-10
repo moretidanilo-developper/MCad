@@ -270,7 +270,7 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       const v = new Date();
       v.setMonth(v.getMonth() + b.entidades[0].validade_carteirinha_meses);
       const patch: Record<string, unknown> = {};
-      if (a.p_foto_path) patch.foto_path = a.p_foto_path;
+      if (a.p_foto_path) Object.assign(patch, { foto_path: a.p_foto_path, foto_atualizada_em: new Date().toISOString() });
       if (a.p_renovar) Object.assign(patch, { carteirinha_validade: v.toISOString().slice(0, 10), carteirinha_token: novoId() });
       if (as) await new Consulta("associados", ctx).update(patch).eq("id", as.id);
       return null;
@@ -352,6 +352,23 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       const v = new Date(); v.setMonth(v.getMonth() + Number(b.entidades[0].validade_carteirinha_meses));
       Object.assign(eu, { carteirinha_validade: v.toISOString().slice(0, 10), carteirinha_token: novoId(), carteirinha_emitida_em: new Date().toISOString() });
       return eu.carteirinha_validade;
+    },
+    requisitos_credencial: (a) => {
+      const x = b.associados.find((y) => y.id === a.p_associado);
+      if (!x) return [];
+      return [{ situacao_ok: ["ativo", "aposentado"].includes(x.status), faltando: faltandoCarteirinha(x),
+        foto_ok: !!x.foto_path && !!x.foto_atualizada_em && Date.now() - Date.parse(x.foto_atualizada_em) < 365 * 864e5 }];
+    },
+    emitir_credencial: (a) => {
+      const x = b.associados.find((y) => y.id === a.p_associado);
+      if (!x) throw new Error("Associado não encontrado.");
+      const r = rpcs.requisitos_credencial(a)[0];
+      if (!r.situacao_ok) throw new Error("A situação do associado não permite emitir a credencial.");
+      if (r.faltando.length) throw new Error(`Complete o cadastro antes de emitir: ${r.faltando.join(", ")}.`);
+      if (!r.foto_ok) throw new Error("Envie uma foto atual do associado antes de emitir.");
+      const v = new Date(); v.setMonth(v.getMonth() + Number(b.entidades[0].validade_carteirinha_meses));
+      Object.assign(x, { carteirinha_validade: v.toISOString().slice(0, 10), carteirinha_token: novoId(), carteirinha_emitida_em: new Date().toISOString() });
+      return x.carteirinha_validade;
     },
     atualizar_meus_dados: async (a) => {
       const eu = meuAssociado();

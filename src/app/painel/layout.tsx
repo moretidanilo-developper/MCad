@@ -11,6 +11,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
   const links = [
     { href: "/painel", rotulo: "Início", ok: true },
     { href: "/painel/associados", rotulo: "Associados", ok: pode("associados.ver") },
+    { href: "/painel/credenciais", rotulo: "Credenciais", ok: pode("associados.ver") },
     { href: "/painel/recadastramento", rotulo: "Recadastramento", ok: pode("associados.ver") },
     { href: "/painel/aniversarios", rotulo: "Aniversariantes", ok: pode("associados.ver") },
     { href: "/painel/solicitacoes", rotulo: "Solicitações", ok: pode("solicitacoes.ver") || pode("lgpd.tratar") },

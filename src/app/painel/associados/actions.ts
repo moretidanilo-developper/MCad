@@ -102,7 +102,7 @@ export async function enviarFoto(_: Resultado, form: FormData): Promise<Resultad
   const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(caminho, foto, { upsert: true, contentType: foto.type });
   if (error) return { erro: `Não foi possível enviar a foto (${error.message}).` };
   const { error: e2 } = await supabase.rpc("atualizar_carteirinha", { p_associado: id, p_foto_path: caminho, p_renovar: false });
-  if (e2) return { erro: `A foto foi enviada, mas não foi ligada à carteirinha (${e2.message}).` };
+  if (e2) return { erro: `A foto foi enviada, mas não foi ligada à credencial (${e2.message}).` };
   revalidatePath(`/painel/associados/${id}`);
   return { ok: true, msg: "Foto atualizada." };
 }

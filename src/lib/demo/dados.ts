@@ -149,7 +149,7 @@ export function criarBanco(): Banco {
     {
       id: termoId, entidade_id: ENTIDADE_ID, versao: 1, publicado_em: agora,
       texto:
-        "TERMO DE PRIVACIDADE (exemplo)\n\nO Sindicato trata seus dados pessoais, incluindo a informação de filiação sindical, para gerir sua filiação, cobrar mensalidades, emitir a carteirinha e prestar os serviços aos associados.\n\nSeus dados não são vendidos nem compartilhados com terceiros, exceto quando exigido por lei ou para executar serviços contratados pelo Sindicato.\n\nVocê pode, a qualquer momento, ver, corrigir, pedir cópia, anonimização ou exclusão dos seus dados pelo portal.\n\nEncarregado de dados (DPO): dpo@exemplo.org.br",
+        "TERMO DE PRIVACIDADE (exemplo)\n\nO Sindicato trata seus dados pessoais, incluindo a informação de filiação sindical, para gerir sua filiação, cobrar mensalidades, emitir a credencial e prestar os serviços aos associados.\n\nSeus dados não são vendidos nem compartilhados com terceiros, exceto quando exigido por lei ou para executar serviços contratados pelo Sindicato.\n\nVocê pode, a qualquer momento, ver, corrigir, pedir cópia, anonimização ou exclusão dos seus dados pelo portal.\n\nEncarregado de dados (DPO): dpo@exemplo.org.br",
     },
   ];
 

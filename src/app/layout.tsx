@@ -8,7 +8,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "Mcad · Gestão de Associados", template: "%s · Mcad" },
-  description: "Cadastro de associados, portal do associado, carteirinha digital e mensalidades.",
+  description: "Cadastro de associados, portal do associado, credencial digital e mensalidades.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -6,7 +6,7 @@ import { data } from "@/lib/format";
 import { connection } from "next/server";
 import { MODO_DEMO, SCHEMA } from "@/lib/demo/modo";
 
-export const metadata: Metadata = { title: "Validação de carteirinha", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Validação de credencial", robots: { index: false, follow: false } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,7 +35,7 @@ export default async function Validar({ params }: PageProps<"/v/[token]">) {
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-10">
       {!r ? (
         <div className="cartao border-red-300 text-center">
-          <p className="text-2xl font-bold text-red-700">Carteirinha não encontrada</p>
+          <p className="text-2xl font-bold text-red-700">Credencial não encontrada</p>
           <p className="mt-2 text-sm text-slate-600">O QR Code é inválido ou foi substituído por um mais novo.</p>
         </div>
       ) : (
@@ -50,7 +50,7 @@ export default async function Validar({ params }: PageProps<"/v/[token]">) {
           <p className={`mt-4 rounded-md py-3 text-2xl font-bold ${ativo ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
             {ativo ? "ASSOCIADO ATIVO" : "NÃO ESTÁ ATIVO"}
           </p>
-          {r.valida_ate && <p className="mt-2 text-xs text-slate-500">Carteirinha válida até {data(r.valida_ate)}</p>}
+          {r.valida_ate && <p className="mt-2 text-xs text-slate-500">Credencial válida até {data(r.valida_ate)}</p>}
           <p className="mt-1 text-xs text-slate-400">Consultado em {agora}</p>
         </div>
       )}

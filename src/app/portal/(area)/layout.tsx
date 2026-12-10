@@ -20,7 +20,7 @@ export default async function PortalLayout({ children }: { children: React.React
   }
 
   const links = [
-    { href: "/portal", rotulo: "Carteirinha" },
+    { href: "/portal", rotulo: "Credencial" },
     { href: "/portal/dados", rotulo: "Meus dados" },
     { href: "/portal/financeiro", rotulo: "Mensalidades" },
     { href: "/portal/privacidade", rotulo: "Privacidade" },

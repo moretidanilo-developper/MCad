@@ -57,7 +57,7 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
 
         <aside className="space-y-6">
           <section className="cartao">
-            <h2 className="mb-3 font-semibold">Carteirinha</h2>
+            <h2 className="mb-3 font-semibold">Credencial</h2>
             <div className="flex gap-4">
               {foto.data?.signedUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -74,10 +74,11 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
             <div className="mt-4 flex items-center gap-3">
               <div className="h-28 w-28 shrink-0 rounded bg-white p-1" role="img" aria-label="QR Code de validação" dangerouslySetInnerHTML={{ __html: qr.svg }} />
               <p className="text-sm text-slate-600">
-                QR Code da carteirinha. Ao escanear, abre a página de validação.{" "}
+                QR Code da credencial. Ao escanear, abre a página de validação.{" "}
                 <a className="link" href={caminho(`/v/${associado.carteirinha_token}`)} target="_blank">Abrir validação</a>
               </p>
             </div>
+            <Link href={`/painel/credenciais/${id}`} className="btn-primario mt-4 block text-center">Emitir ou imprimir credencial</Link>
             {pode("carteirinha.gerir") && (
               <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
                 <FormFoto id={id} temFoto={!!associado.foto_path} />

@@ -37,10 +37,10 @@ export async function emitirMinhaCarteirinha(): Promise<Resultado> {
   const { error } = await supabase.rpc("emitir_minha_carteirinha");
   if (error) return { erro: error.message || "Não foi possível emitir a carteirinha." };
   revalidatePath("/portal", "layout");
-  return { ok: true, msg: "Carteirinha emitida." };
+  return { ok: true, msg: "Credencial emitida." };
 }
 
-/** "Está tudo certo": confirma os dados e já gera a carteirinha, num passo só. */
+/** "Está tudo certo": confirma os dados e já gera a credencial, num passo só. */
 export async function confirmarEGerar(): Promise<Resultado> {
   const { supabase } = await exigirAssociado();
   const { error: e1 } = await supabase.rpc("confirmar_meus_dados");
@@ -49,5 +49,5 @@ export async function confirmarEGerar(): Promise<Resultado> {
   const { error } = await supabase.rpc("emitir_minha_carteirinha");
   revalidatePath("/portal", "layout");
   if (error) return { erro: error.message || "Não foi possível gerar a carteirinha." };
-  return { ok: true, msg: "Carteirinha gerada." };
+  return { ok: true, msg: "Credencial gerada." };
 }

@@ -26,9 +26,9 @@ export const MODULOS = [
   },
   {
     id: "carteirinha",
-    nome: "Carteirinha",
-    descricao: "Foto e validade da carteirinha digital",
-    acoes: [{ id: "gerir", nome: "Enviar foto e renovar" }],
+    nome: "Credencial",
+    descricao: "Emitir credenciais, foto e validade",
+    acoes: [{ id: "gerir", nome: "Emitir credencial, enviar foto e renovar" }],
   },
   {
     id: "solicitacoes",

@@ -32,7 +32,7 @@ export default async function Cliente({ params, searchParams }: PageProps<"/plat
       <div className="mb-4 space-y-2">
         {criado && <Aviso tipo="ok">Cliente criado.</Aviso>}
         {typeof aviso === "string" && <Aviso tipo="erro">{aviso}</Aviso>}
-        {!conta.ativo && <Aviso tipo="erro">Cliente suspenso: a equipe não consegue entrar e as carteirinhas aparecem como inativas na validação.</Aviso>}
+        {!conta.ativo && <Aviso tipo="erro">Cliente suspenso: a equipe não consegue entrar e as credenciais aparecem como inativas na validação.</Aviso>}
       </div>
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
         <div className="cartao"><p className="text-sm text-slate-500">CNPJ</p><p className="font-semibold">{formatarCnpj(conta.cnpj)}</p></div>
