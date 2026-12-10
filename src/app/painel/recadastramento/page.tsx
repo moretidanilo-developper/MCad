@@ -16,7 +16,7 @@ export default async function Recadastramento() {
   const campanhas = (data ?? []) as ResumoCampanha[];
   return (
     <>
-      <Titulo>Recadastramento</Titulo>
+      <Titulo acoes={<Link href="/painel/cartaz" className="btn-secundario">Cartaz com QR Code</Link>}>Recadastramento</Titulo>
       <p className="mb-6 max-w-3xl text-sm text-slate-600">
         Envie um e-mail para os associados pedindo que confiram e atualizem os dados no portal. Eles entram só com o CPF e um código
         recebido por e-mail. Aqui você acompanha quem já confirmou.

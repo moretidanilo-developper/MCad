@@ -14,6 +14,7 @@ export async function salvarConfiguracoes(_: Resultado, form: FormData): Promise
     dia_vencimento: num("dia_vencimento"),
     meses_para_inadimplencia: num("meses_para_inadimplencia"),
     validade_carteirinha_meses: num("validade_carteirinha_meses"),
+    portal_acesso: form.get("portal_acesso") === "nascimento" ? "nascimento" : "codigo",
   };
   if (!patch.nome) return { erro: "Informe o nome do sindicato." };
   if (!(patch.dia_vencimento >= 1 && patch.dia_vencimento <= 28)) return { erro: "Dia de vencimento entre 1 e 28." };

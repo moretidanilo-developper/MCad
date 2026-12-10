@@ -29,6 +29,7 @@ export interface Entidade {
   cor_cabecalho?: string;
   tema?: "claro" | "escuro";
   logo?: string | null;
+  portal_acesso?: "codigo" | "nascimento";
 }
 
 export interface Empresa {

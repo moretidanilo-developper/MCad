@@ -114,6 +114,10 @@ export const exigirAssociado = cache(async () => {
     .eq("user_id", claimsData.claims.sub)
     .maybeSingle();
 
+  // Conta própria do portal (entrada por CPF + data de nascimento)
+  if (!associado) {
+    ({ data: associado } = await supabase.from("associados").select("*").eq("portal_user_id", claimsData.claims.sub).maybeSingle());
+  }
   if (!associado) {
     const { data: id } = await supabase.rpc("vincular_meu_cadastro");
     if (!id) redirect("/portal/entrar?erro=sem-cadastro");

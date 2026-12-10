@@ -16,7 +16,7 @@ const novoId = () => crypto.randomUUID();
 export type PerfilDemo = keyof typeof USUARIOS_EQUIPE | "associado" | "plataforma";
 
 // Relações usadas nos selects aninhados: nome da tabela -> coluna de ligação
-const FK: Record<string, string> = { empresas: "empresa_id", associados: "associado_id", termos_privacidade: "termo_id", perfis_acesso: "perfil_id" };
+const FK: Record<string, string> = { empresas: "empresa_id", associados: "associado_id", termos_privacidade: "termo_id", perfis_acesso: "perfil_id", entidades: "entidade_id" };
 
 function dividir(sel: string) {
   const partes: string[] = [];
@@ -237,6 +237,16 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
   const exigir = (perm: string, msg = "Sem permissão") => { if (!pode(perm)) throw new Error(msg); };
 
   const rpcs: Record<string, (a: any) => any> = {
+    // Demonstração: só o associado de exemplo (João) tem sessão de portal
+    entrar_por_nascimento: (a) => {
+      const cpf = String(a.p_cpf ?? "").replace(/\D/g, "");
+      const x = b.associados.find((y) => y.cpf === cpf && y.data_nascimento === a.p_nascimento && (!a.p_entidade || y.entidade_id === a.p_entidade));
+      const ent = x && b.entidades.find((e) => e.id === x.entidade_id);
+      if (!x || ent?.portal_acesso !== "nascimento" || x.user_id !== USUARIO_ASSOCIADO) return [{ resultado: "invalido" }];
+      return [{ resultado: "ok", associado_id: x.id, user_id: x.user_id, email: x.email, entidade_id: x.entidade_id }];
+    },
+    portal_acesso_da_entidade: (a) => b.entidades.filter((e) => e.id === a.p_entidade).map((e) => ({ nome: e.nome, sigla: e.sigla, portal_acesso: e.portal_acesso ?? "codigo", logo: e.logo ?? null, cor_primaria: e.cor_primaria })),
+    vincular_associado_usuario: () => null,
     registrar_acesso: (a) => { b.auditoria.push({ id: b.auditoria.length + 1, entidade_id: a.p_entidade, user_id: ctx.userId(), acao: a.p_acao, tabela: a.p_tabela, registro_id: a.p_registro, detalhes: a.p_detalhes ?? null, ip: null, criado_em: new Date().toISOString() }); return null; },
     alterar_status: async (a) => {
       exigir("situacao.alterar", "Sem permissão para alterar a situação");

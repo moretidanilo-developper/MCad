@@ -32,7 +32,7 @@ export function EntrarDemo({ area }: { area: "equipe" | "portal" }) {
 export function FaixaDemo() {
   if (!MODO_DEMO) return null;
   return (
-    <div className="bg-amber-400 px-4 py-1 text-center text-xs font-medium text-amber-950">
+    <div className="bg-amber-400 px-4 py-1 text-center print:hidden text-xs font-medium text-amber-950">
       Modo demonstração: dados fictícios, nada é salvo de verdade.
     </div>
   );

@@ -23,12 +23,12 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
   return (
     <div {...atributosTema(entidade)} className="flex flex-1 flex-col bg-slate-50 text-slate-900">
       {plataforma && (
-        <div className="bg-amber-100 px-6 py-2 text-center text-sm text-amber-900">
+        <div className="bg-amber-100 px-6 py-2 print:hidden text-center text-sm text-amber-900">
           Você está no painel de <b>{entidade.nome}</b> como administração da plataforma. Tudo fica registrado na auditoria do cliente.{" "}
           <form action={voltarPlataforma} className="inline"><button className="font-semibold underline">Voltar à Plataforma</button></form>
         </div>
       )}
-      <header className="border-b border-slate-200 bg-[var(--cabecalho)] text-[var(--cabecalho-texto)]">
+      <header className="print:hidden border-b border-slate-200 bg-[var(--cabecalho)] text-[var(--cabecalho-texto)]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
           <div className="flex items-center gap-3">
             {logo && (
@@ -52,7 +52,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
           ))}
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8 print:p-0">{children}</main>
     </div>
   );
 }
