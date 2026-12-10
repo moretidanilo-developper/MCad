@@ -10,19 +10,22 @@ export default async function Importar() {
   return (
     <>
       <Titulo acoes={<Link href="/painel/associados" className="btn-secundario">Voltar</Link>}>Carga e atualização por planilha</Titulo>
-      <div className="mb-6 space-y-2 text-sm text-slate-700">
-        <p>
-          Envie uma planilha do Excel (<strong>.xlsx</strong>) ou <strong>.csv</strong>. A primeira linha deve ter os nomes das colunas.{" "}
-          <a className="link" href={caminho("/painel/associados/importar/modelo")}>Baixar planilha modelo</a>.
-          Para atualizar a base inteira, você também pode exportar a lista de associados, corrigir no Excel e enviar de volta.
+      <section className="cartao mb-4 space-y-3">
+        <h2 className="font-semibold">1. Baixe a planilha modelo e preencha</h2>
+        <p className="text-sm text-slate-700">
+          A planilha modelo já vem com as colunas certas na aba <strong>Associados</strong> e explica cada uma na aba <strong>Instruções</strong>.
+          Preencha uma pessoa por linha, a partir da linha 2, sem mudar os títulos. Obrigatórios: <strong>CPF</strong> e, para quem ainda não está
+          cadastrado, <strong>Nome completo</strong>. Datas no formato dd/mm/aaaa.
         </p>
-        <p>
-          Obrigatória: <strong>CPF</strong> (e <strong>Nome</strong> para novos associados). Opcionais: RG, Data de nascimento, E-mail, Celular, CEP,
-          Endereço, Número, Complemento, Bairro, Cidade, UF, Empresa, Cargo, Matrícula, Data de admissão, Base territorial, Situação
-          (ativo, inadimplente, desfiliado, aposentado), Data de filiação, Mensalidade (R$) e Isento (sim/não). Datas no formato dd/mm/aaaa.
+        <a className="btn-primario inline-flex" href={caminho("/painel/associados/importar/modelo")} download>Baixar planilha modelo (.xlsx)</a>
+        <p className="text-xs text-slate-500">
+          Para atualizar a base inteira, você também pode usar Exportar planilha na lista de associados, corrigir no Excel e enviar de volta.
         </p>
-        <p>CPF novo vira um novo associado. CPF já cadastrado tem os dados atualizados, exceto CPF, RG, matrícula e os códigos do sistema. Ao final você vê as linhas com problema para corrigir e enviar de novo.</p>
-      </div>
+      </section>
+      <h2 className="mb-2 font-semibold">2. Envie a planilha preenchida</h2>
+      <p className="mb-3 text-sm text-slate-700">
+        CPF novo vira um novo associado. CPF já cadastrado tem os dados atualizados, exceto CPF, RG, matrícula e os códigos do sistema. Ao final você vê as linhas com problema para corrigir e enviar de novo.
+      </p>
       <FormImportar podeAtualizar={pode("associados.editar")} />
     </>
   );

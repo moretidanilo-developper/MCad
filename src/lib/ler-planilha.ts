@@ -13,10 +13,12 @@ export function celula(v: unknown): string {
   return String(v);
 }
 
-/** Lê .xlsx (primeira aba) ou .csv e devolve as linhas como texto. */
+/** Lê .xlsx (aba "Associados" ou a primeira) ou .csv e devolve as linhas como texto. */
 export async function lerPlanilha(arquivo: File): Promise<string[][]> {
   const ehXlsx = /\.xlsx$/i.test(arquivo.name) || arquivo.type.includes("spreadsheetml");
   if (!ehXlsx) return lerCsv(await arquivo.text());
-  const dados = await readSheet(await arquivo.arrayBuffer());
+  const buffer = await arquivo.arrayBuffer();
+  // No modelo do Mcad os dados ficam na aba "Associados"; em outras planilhas, na primeira aba
+  const dados = await readSheet(buffer, "Associados").catch(() => readSheet(buffer));
   return dados.map((l) => l.map(celula)).filter((l) => l.some((v) => v.trim() !== ""));
 }
