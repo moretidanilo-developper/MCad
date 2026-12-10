@@ -3,7 +3,7 @@ import { mascararCpf } from "@/lib/cpf";
 import { ROTULO_STATUS, type StatusFiliacao } from "@/lib/tipos";
 
 export interface DadosCredencial {
-  entidade: { nome: string; sigla?: string | null; logo?: string | null };
+  entidade: { nome: string; sigla?: string | null; logo?: string | null; cor_secundaria?: string | null };
   nome: string;
   numero: number;
   cpf: string;
@@ -32,21 +32,36 @@ export function Credencial({ d }: { d: DadosCredencial }) {
   return (
     <article
       aria-label="Credencial do associado"
+      data-tema="claro"
       className="credencial mx-auto w-full max-w-md overflow-hidden rounded-[4cqw] bg-white text-slate-900 shadow-lg ring-1 ring-slate-200 [container-type:inline-size] [print-color-adjust:exact] print:rounded-[3mm] print:shadow-none print:ring-slate-400"
-      style={{ aspectRatio: "85.6 / 54" }}
+      style={{ aspectRatio: "85.6 / 54", ["--sec" as string]: d.entidade.cor_secundaria ?? "color-mix(in oklab, var(--marca) 45%, black)" }}
     >
       <div className="flex h-full flex-col">
-        <header className="flex items-center gap-[2.5cqw] bg-gradient-to-r from-marca-700 to-marca-900 px-[4cqw] py-[2.4cqw] text-white">
-          {d.entidade.logo && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={d.entidade.logo} alt="" className="h-[8cqw] w-auto max-w-[20cqw] rounded-[1cqw] bg-white object-contain p-[0.6cqw]" />
-          )}
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate font-semibold" style={{ fontSize: "3.6cqw" }}>{d.entidade.sigla ?? d.entidade.nome}</p>
-            {d.entidade.sigla && <p className="truncate opacity-80" style={{ fontSize: "2.3cqw" }}>{d.entidade.nome}</p>}
-          </div>
-          <p className="shrink-0 text-right font-bold uppercase tracking-wider" style={{ fontSize: "2.6cqw" }}>Credencial</p>
-        </header>
+        {d.entidade.logo ? (
+          // Com logo: cabeçalho branco para o logo aparecer com as cores originais, faixa nas cores da entidade
+          <>
+            <header className="flex items-center justify-between gap-[3cqw] px-[4cqw] pb-[1.6cqw] pt-[2.4cqw]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={d.entidade.logo} alt={d.entidade.sigla ?? d.entidade.nome} className="h-[12.5cqw] w-auto max-w-[52cqw] object-contain object-left" />
+              <div className="text-right leading-none">
+                <p className="font-extrabold uppercase tracking-wide" style={{ fontSize: "4.2cqw", color: "var(--marca)" }}>Credencial</p>
+                <p className="mt-[0.8cqw] font-semibold uppercase tracking-wider" style={{ fontSize: "2.3cqw", color: "var(--sec)" }}>do associado</p>
+              </div>
+            </header>
+            <div aria-hidden className="flex flex-col">
+              <span className="h-[1.4cqw]" style={{ background: "var(--marca)" }} />
+              <span className="h-[0.7cqw]" style={{ background: "var(--sec)" }} />
+            </div>
+          </>
+        ) : (
+          <header className="flex items-center gap-[2.5cqw] bg-gradient-to-r from-marca-700 to-marca-900 px-[4cqw] py-[2.4cqw] text-white">
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate font-semibold" style={{ fontSize: "3.6cqw" }}>{d.entidade.sigla ?? d.entidade.nome}</p>
+              {d.entidade.sigla && <p className="truncate opacity-80" style={{ fontSize: "2.3cqw" }}>{d.entidade.nome}</p>}
+            </div>
+            <p className="shrink-0 text-right font-bold uppercase tracking-wider" style={{ fontSize: "2.6cqw" }}>Credencial</p>
+          </header>
+        )}
 
         <div className="flex flex-1 gap-[3.5cqw] px-[4cqw] py-[3cqw]">
           {d.fotoUrl ? (
@@ -58,14 +73,14 @@ export function Credencial({ d }: { d: DadosCredencial }) {
             </div>
           )}
           <dl className="min-w-0 flex-1 leading-tight" style={{ fontSize: "2.4cqw" }}>
-            <dt className="text-slate-500">Nome</dt>
+            <dt className="text-[color:var(--sec)] opacity-80">Nome</dt>
             <dd className="mb-[1.4cqw] font-semibold" style={{ fontSize: "3.5cqw" }}>{d.nome}</dd>
             <div className="flex gap-[4cqw]">
-              <div><dt className="text-slate-500">ID</dt><dd className="mb-[1.4cqw] font-mono font-semibold" style={{ fontSize: "3.1cqw" }}>{String(d.numero).padStart(6, "0")}</dd></div>
-              <div><dt className="text-slate-500">CPF</dt><dd className="mb-[1.4cqw] whitespace-nowrap font-mono" style={{ fontSize: "2.7cqw" }}>{mascararCpf(d.cpf)}</dd></div>
+              <div><dt className="text-[color:var(--sec)] opacity-80">ID</dt><dd className="mb-[1.4cqw] font-mono font-semibold" style={{ fontSize: "3.1cqw" }}>{String(d.numero).padStart(6, "0")}</dd></div>
+              <div><dt className="text-[color:var(--sec)] opacity-80">CPF</dt><dd className="mb-[1.4cqw] whitespace-nowrap font-mono" style={{ fontSize: "2.7cqw" }}>{mascararCpf(d.cpf)}</dd></div>
             </div>
-            {d.empresa && (<><dt className="text-slate-500">Empresa/Órgão</dt><dd className="mb-[1.4cqw] truncate" style={{ fontSize: "2.8cqw" }}>{d.empresa}</dd></>)}
-            <dt className="text-slate-500">Validade</dt>
+            {d.empresa && (<><dt className="text-[color:var(--sec)] opacity-80">Empresa/Órgão</dt><dd className="mb-[1.4cqw] truncate" style={{ fontSize: "2.8cqw" }}>{d.empresa}</dd></>)}
+            <dt className="text-[color:var(--sec)] opacity-80">Validade</dt>
             <dd className="font-semibold" style={{ fontSize: "3cqw" }}>{d.emitida ? data(d.validade) : "—"}</dd>
           </dl>
           <div className="flex w-[24cqw] shrink-0 flex-col items-center justify-between">
@@ -78,7 +93,7 @@ export function Credencial({ d }: { d: DadosCredencial }) {
             </p>
           </div>
         </div>
-        <footer className="border-t border-slate-200 px-[4cqw] py-[1.2cqw] text-center text-slate-500" style={{ fontSize: "1.9cqw" }}>
+        <footer className="px-[4cqw] py-[1.2cqw] text-center text-white" style={{ fontSize: "1.9cqw", background: "var(--sec)" }}>
           Documento pessoal e intransferível. Valide pelo QR Code.
         </footer>
       </div>

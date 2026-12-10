@@ -71,7 +71,7 @@ export function criarBanco(): Banco {
       cnpj: "11222333000181", logo_path: null, valor_mensalidade_padrao: 35, dia_vencimento: 10, meses_para_inadimplencia: 2,
       validade_carteirinha_meses: 12, criado_em: agora, ativo: true, responsavel: "Carlos Presidente",
       email_contato: "contato@sindmetal.demo", telefone_contato: "(11) 4000-0000", observacoes: null,
-      cor_primaria: "#1d4ed8", cor_cabecalho: "#ffffff", tema: "claro", logo: null, portal_acesso: "nascimento",
+      cor_primaria: "#1d4ed8", cor_cabecalho: "#ffffff", cor_secundaria: null, tema: "claro", logo: null, portal_acesso: "nascimento",
     },
   ];
   const perfis_acesso: Linha[] = PERFIS_PADRAO.map((p) => ({

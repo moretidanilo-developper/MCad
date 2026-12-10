@@ -43,7 +43,8 @@ export async function salvarAparencia(_: Resultado, form: FormData): Promise<Res
   const cor_cabecalho = String(form.get("cor_cabecalho") ?? "");
   const tema = form.get("tema") === "escuro" ? "escuro" : "claro";
   if (!corValida(cor_primaria) || !corValida(cor_cabecalho)) return { erro: "Escolha cores válidas." };
-  const patch: Record<string, unknown> = { cor_primaria, cor_cabecalho, tema };
+  const cor_secundaria = String(form.get("cor_secundaria") ?? "");
+  const patch: Record<string, unknown> = { cor_primaria, cor_cabecalho, tema, cor_secundaria: corValida(cor_secundaria) ? cor_secundaria : null };
   const logo = String(form.get("logo") ?? "");
   if (form.get("remover_logo") === "1") patch.logo = null;
   else if (logo) {

@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
-export type Aparencia = { cor_primaria: string; cor_cabecalho: string; tema: "claro" | "escuro"; logo: string | null };
+export type Aparencia = { cor_primaria: string; cor_cabecalho: string; cor_secundaria: string | null; tema: "claro" | "escuro"; logo: string | null };
 
-export const APARENCIA_PADRAO: Aparencia = { cor_primaria: "#1d4ed8", cor_cabecalho: "#ffffff", tema: "claro", logo: null };
+export const APARENCIA_PADRAO: Aparencia = { cor_primaria: "#1d4ed8", cor_cabecalho: "#ffffff", cor_secundaria: null, tema: "claro", logo: null };
 
 /** Combinações prontas; o cliente pode ajustar as cores depois. */
 export const TEMAS_PRONTOS: { nome: string; cor_primaria: string; cor_cabecalho: string }[] = [
@@ -31,6 +31,7 @@ export function aparenciaDe(e: Partial<Aparencia> | null | undefined): Aparencia
   return {
     cor_primaria: corValida(e?.cor_primaria) ? e.cor_primaria : APARENCIA_PADRAO.cor_primaria,
     cor_cabecalho: corValida(e?.cor_cabecalho) ? e.cor_cabecalho : APARENCIA_PADRAO.cor_cabecalho,
+    cor_secundaria: corValida(e?.cor_secundaria) ? e.cor_secundaria : null,
     tema: e?.tema === "escuro" ? "escuro" : "claro",
     logo: typeof e?.logo === "string" && e.logo.startsWith("data:image/") ? e.logo : null,
   };

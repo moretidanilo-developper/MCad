@@ -27,6 +27,7 @@ export interface Entidade {
   observacoes?: string | null;
   cor_primaria?: string;
   cor_cabecalho?: string;
+  cor_secundaria?: string | null;
   tema?: "claro" | "escuro";
   logo?: string | null;
   portal_acesso?: "codigo" | "nascimento";

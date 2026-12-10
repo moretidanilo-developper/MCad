@@ -28,6 +28,7 @@ export function FormAparencia({ atual, nome }: { atual: Aparencia; nome: string 
   const [estado, acao, pendente] = useFormulario(salvarAparencia, undefined);
   const [primaria, setPrimaria] = useState(atual.cor_primaria);
   const [cabecalho, setCabecalho] = useState(atual.cor_cabecalho);
+  const [secundaria, setSecundaria] = useState(atual.cor_secundaria ?? "#0f172a");
   const [tema, setTema] = useState(atual.tema);
   const [logo, setLogo] = useState<string | null>(atual.logo);
   const [logoNovo, setLogoNovo] = useState("");
@@ -88,6 +89,13 @@ export function FormAparencia({ atual, nome }: { atual: Aparencia; nome: string 
             <span className="flex items-center gap-2">
               <input type="color" name="cor_cabecalho" value={cabecalho} onChange={(e) => setCabecalho(e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-slate-300" />
               <code className="text-sm">{cabecalho}</code>
+            </span>
+          </label>
+          <label className="block">
+            <span className="rotulo">Cor secundária (credencial)</span>
+            <span className="flex items-center gap-2">
+              <input type="color" name="cor_secundaria" value={secundaria} onChange={(e) => setSecundaria(e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-slate-300" />
+              <code className="text-sm">{secundaria}</code>
             </span>
           </label>
         </div>
