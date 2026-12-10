@@ -12,6 +12,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
     { href: "/painel", rotulo: "Início", ok: true },
     { href: "/painel/associados", rotulo: "Associados", ok: pode("associados.ver") },
     { href: "/painel/recadastramento", rotulo: "Recadastramento", ok: pode("associados.ver") },
+    { href: "/painel/aniversarios", rotulo: "Aniversariantes", ok: pode("associados.ver") },
     { href: "/painel/solicitacoes", rotulo: "Solicitações", ok: pode("solicitacoes.ver") || pode("lgpd.tratar") },
     { href: "/painel/mensalidades", rotulo: "Mensalidades", ok: pode("mensalidades.ver") },
     { href: "/painel/equipe", rotulo: "Usuários e perfis", ok: pode("equipe.gerir") },

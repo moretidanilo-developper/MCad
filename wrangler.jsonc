@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mcad",
-  "main": ".open-next/worker.js",
+  "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
@@ -13,6 +13,8 @@
     { "pattern": "mdeploy.com.br/mcad/*", "zone_name": "mdeploy.com.br" }
   ],
   "workers_dev": true,
+  // Rotina diária às 9h de Brasília (12h UTC): mensagens de aniversário por WhatsApp
+  "triggers": { "crons": ["0 12 * * *"] },
   // Não apaga variáveis criadas no painel (ex.: SUPABASE_SECRET_KEY) a cada deploy
   "keep_vars": true,
   "vars": {

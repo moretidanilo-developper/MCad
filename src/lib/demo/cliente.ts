@@ -308,6 +308,33 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       return [{ nome: as.nome, foto_path: as.foto_path, situacao: valida ? "ATIVO" : "INATIVO", valida_ate: as.carteirinha_validade, entidade: b.entidades[0].sigla, numero: as.numero }];
     },
     vincular_meu_cadastro: () => meuAssociado()?.id ?? null,
+    aniversariantes_do_mes: (a) => {
+      const ano = new Date().getFullYear();
+      return b.associados.filter((x) => x.entidade_id === a.p_entidade && x.data_nascimento && Number(String(x.data_nascimento).slice(5, 7)) === Number(a.p_mes))
+        .map((x) => { const e = b.envios_aniversario.find((y) => y.associado_id === x.id && y.ano === ano);
+          return { associado_id: x.id, nome: x.nome, dia: Number(String(x.data_nascimento).slice(8, 10)), telefone: x.telefone, status: x.status, envio_status: e?.status ?? null, envio_erro: e?.erro ?? null, envio_em: e?.criado_em ?? null }; })
+        .sort((p, q) => p.dia - q.dia || String(p.nome).localeCompare(String(q.nome)));
+    },
+    salvar_token_aniversario: (a) => { const c = b.config_aniversario.find((x) => x.entidade_id === a.p_entidade); if (c) c.token_secret_id = "demo"; return null; },
+    definir_modelo_aniversario: (a) => {
+      const c = b.config_aniversario.find((x) => x.entidade_id === a.p_entidade);
+      if (c) Object.assign(c, { modelo_nome: a.p_nome ?? c.modelo_nome, modelo_status: a.p_status, modelo_motivo: a.p_motivo, ativo: a.p_status === "aprovado" ? c.ativo : false });
+      return null;
+    },
+    credenciais_aniversario: (a) => b.config_aniversario.filter((x) => x.entidade_id === a.p_entidade).map((c) => ({ ...c, idioma: "pt_BR", token: "demo" })),
+    entidades_aniversario_ativo: () => b.config_aniversario.filter((c) => c.ativo && c.modelo_status === "aprovado").map((c) => c.entidade_id),
+    aniversariantes_para_enviar: (a) => {
+      const h = new Date(); const md = `${String(h.getMonth() + 1).padStart(2, "0")}-${String(h.getDate()).padStart(2, "0")}`;
+      return b.associados.filter((x) => x.entidade_id === a.p_entidade && ["ativo", "aposentado"].includes(String(x.status)) && x.telefone
+        && String(x.data_nascimento ?? "").slice(5) === md && !b.envios_aniversario.some((e) => e.associado_id === x.id && e.ano === h.getFullYear() && e.status === "enviado"))
+        .map((x) => ({ associado_id: x.id, nome: x.nome, telefone: x.telefone }));
+    },
+    registrar_envio_aniversario: (a) => {
+      const ano = new Date().getFullYear();
+      b.envios_aniversario = b.envios_aniversario.filter((e) => !(e.associado_id === a.p_associado && e.ano === ano));
+      b.envios_aniversario.push({ id: b.envios_aniversario.length + 1, entidade_id: a.p_entidade, associado_id: a.p_associado, ano, status: a.p_status, erro: a.p_erro, criado_em: new Date().toISOString() });
+      return null;
+    },
     confirmar_meus_dados: async () => { const eu = meuAssociado(); if (eu) eu.dados_confirmados_em = new Date().toISOString(); return null; },
     definir_minha_foto: (a) => { const x = b.associados.find((y) => y.id === a.p_associado); if (x) { x.foto_path = a.p_foto_path; x.foto_atualizada_em = new Date().toISOString(); } return null; },
     requisitos_minha_carteirinha: () => {
