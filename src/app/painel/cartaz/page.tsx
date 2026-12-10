@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { exigirEquipe } from "@/lib/auth";
 import { aparenciaDe } from "@/lib/aparencia";
 import { urlPublica } from "@/lib/qr";
-import { BotaoImprimir } from "./imprimir";
+import { BotaoImprimir } from "@/components/botao-imprimir";
 
 /** Cartaz para imprimir: QR Code geral que leva ao portal para o associado atualizar os dados. */
 export default async function Cartaz() {
@@ -18,7 +18,7 @@ export default async function Cartaz() {
           <h1 className="text-2xl font-semibold">Cartaz com QR Code</h1>
           <p className="text-sm text-slate-600">Imprima e deixe em locais de passagem. O associado lê o QR Code, entra com o CPF e {nascimento ? "a data de nascimento" : "o código enviado ao e-mail"}, e atualiza os dados. A forma de entrada é escolhida em Configurações.</p>
         </div>
-        <BotaoImprimir />
+        <BotaoImprimir rotulo="Imprimir cartaz" />
       </div>
       <article data-tema="claro" className="mx-auto flex max-w-[180mm] flex-col items-center rounded-xl border-2 border-slate-200 bg-white px-10 py-12 text-center text-slate-900 print:max-w-none print:border-0 print:p-0">
         {logo && (

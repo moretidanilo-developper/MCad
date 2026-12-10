@@ -44,6 +44,13 @@ function projetar(linha: Linha, sel: string): Linha {
   return out;
 }
 
+function faltandoCarteirinha(a: Linha) {
+  const vazio = (v: unknown) => v == null || String(v).trim() === "";
+  const campos: [string, string][] = [["nome", "Nome completo"], ["data_nascimento", "Data de nascimento"], ["telefone", "Celular"], ["email", "E-mail"],
+    ["cep", "CEP"], ["logradouro", "Endereço"], ["numero_endereco", "Número"], ["bairro", "Bairro"], ["cidade", "Cidade"], ["uf", "UF"], ["empresa_id", "Empresa/Órgão"]];
+  return campos.filter(([k]) => vazio(a[k])).map(([, r]) => r);
+}
+
 const sem = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const comoRegex = (padrao: string) => new RegExp("^" + sem(padrao).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*") + "$");
 
@@ -301,15 +308,43 @@ export function criarClienteDemo(cookies: { get: (n: string) => string | undefin
       return [{ nome: as.nome, foto_path: as.foto_path, situacao: valida ? "ATIVO" : "INATIVO", valida_ate: as.carteirinha_validade, entidade: b.entidades[0].sigla, numero: as.numero }];
     },
     vincular_meu_cadastro: () => meuAssociado()?.id ?? null,
+    confirmar_meus_dados: async () => { const eu = meuAssociado(); if (eu) eu.dados_confirmados_em = new Date().toISOString(); return null; },
+    definir_minha_foto: (a) => { const x = b.associados.find((y) => y.id === a.p_associado); if (x) { x.foto_path = a.p_foto_path; x.foto_atualizada_em = new Date().toISOString(); } return null; },
+    requisitos_minha_carteirinha: () => {
+      const eu = meuAssociado();
+      if (!eu) return [];
+      return [{ situacao_ok: ["ativo", "aposentado"].includes(eu.status), faltando: faltandoCarteirinha(eu),
+        dados_ok: !!eu.dados_confirmados_em && Date.now() - Date.parse(eu.dados_confirmados_em) < 30 * 864e5,
+        foto_ok: !!eu.foto_path && !!eu.foto_atualizada_em && Date.now() - Date.parse(eu.foto_atualizada_em) < 365 * 864e5 }];
+    },
+    emitir_minha_carteirinha: () => {
+      const eu = meuAssociado();
+      if (!eu) throw new Error("Cadastro não encontrado");
+      const r = rpcs.requisitos_minha_carteirinha({})[0];
+      if (!r.situacao_ok || r.faltando.length || !r.dados_ok || !r.foto_ok) throw new Error("Requisitos não atendidos");
+      const v = new Date(); v.setMonth(v.getMonth() + Number(b.entidades[0].validade_carteirinha_meses));
+      Object.assign(eu, { carteirinha_validade: v.toISOString().slice(0, 10), carteirinha_token: novoId(), carteirinha_emitida_em: new Date().toISOString() });
+      return eu.carteirinha_validade;
+    },
     atualizar_meus_dados: async (a) => {
       const eu = meuAssociado();
       if (!eu) throw new Error("Cadastro não encontrado");
       const d = a.p_dados;
       const diretos = ["email", "telefone", "cep", "logradouro", "numero_endereco", "complemento", "bairro", "cidade", "uf"];
-      const patch = Object.fromEntries(diretos.filter((k) => d[k] != null).map((k) => [k, k === "uf" ? String(d[k]).toUpperCase() : d[k]]));
-      await new Consulta("associados", ctx).update(patch).eq("id", eu.id);
-      const sens = ["nome", "data_nascimento", "rg", "empresa_nome", "cargo", "matricula", "data_admissao", "base_territorial"];
+      const patch: Linha = Object.fromEntries(diretos.filter((k) => d[k] != null).map((k) => [k, k === "uf" ? String(d[k]).toUpperCase() : d[k]]));
+      // Campo vazio pode ser preenchido direto; mudar valor existente vai para a secretaria
+      const vazios = ["data_nascimento", "cargo", "data_admissao", "base_territorial"].filter((k) => !eu[k] && d[k]);
+      for (const k of vazios) patch[k] = d[k];
+      if (!eu.empresa_id && d.empresa_nome) {
+        let emp = b.empresas.find((e) => e.entidade_id === eu.entidade_id && String(e.nome).toLowerCase() === String(d.empresa_nome).toLowerCase());
+        if (!emp) { emp = { id: novoId(), entidade_id: eu.entidade_id, nome: d.empresa_nome, criado_em: new Date().toISOString() }; b.empresas.push(emp); }
+        patch.empresa_id = emp.id;
+      }
       const empresaAtual = b.empresas.find((e) => e.id === eu.empresa_id)?.nome;
+      patch.dados_confirmados_em = new Date().toISOString();
+      await new Consulta("associados", ctx).update(patch).eq("id", eu.id);
+      const sens = ["nome", "data_nascimento", "rg", "empresa_nome", "cargo", "matricula", "data_admissao", "base_territorial"]
+        .filter((k) => !vazios.includes(k) && !(k === "empresa_nome" && !eu.empresa_id));
       const mud = Object.fromEntries(sens.filter((k) => d[k] && d[k] !== (k === "empresa_nome" ? empresaAtual : eu[k])).map((k) => [k, d[k]]));
       if (Object.keys(mud).length) {
         b.solicitacoes_alteracao.push({ id: novoId(), entidade_id: eu.entidade_id, associado_id: eu.id, campos: mud, status: "pendente", observacao: null, criado_em: new Date().toISOString(), revisado_por: null, revisado_em: null });

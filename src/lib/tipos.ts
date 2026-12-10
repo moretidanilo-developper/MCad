@@ -68,6 +68,9 @@ export interface Associado {
   valor_mensalidade: number | null;
   isento: boolean;
   foto_path: string | null;
+  foto_atualizada_em?: string | null;
+  dados_confirmados_em?: string | null;
+  carteirinha_emitida_em?: string | null;
   carteirinha_token: string;
   carteirinha_validade: string | null;
   criado_em: string;

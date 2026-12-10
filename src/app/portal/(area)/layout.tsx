@@ -29,7 +29,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const { logo } = aparenciaDe(entidade);
   return (
     <div {...atributosTema(entidade)} className="flex flex-1 flex-col bg-slate-50 text-slate-900">
-      <header className="bg-marca-900 text-white">
+      <header className="bg-marca-900 text-white print:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
             {logo && (
