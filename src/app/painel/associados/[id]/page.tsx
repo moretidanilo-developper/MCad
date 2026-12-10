@@ -6,8 +6,8 @@ import { brl, competencia, data, dataHora } from "@/lib/format";
 import { ROTULO_STATUS, type Associado, type Empresa, type Mensalidade, type StatusFiliacao } from "@/lib/tipos";
 import { Aviso, SeloMensalidade, SeloStatus, Titulo } from "@/components/ui";
 import { FormAssociado } from "../form-associado";
-import { renovarCarteirinha } from "../actions";
-import { FormFoto, FormStatus } from "./acoes-cliente";
+import { FormFoto, FormNovoQr, FormStatus } from "./acoes-cliente";
+import { qrValidacao } from "@/lib/qr";
 import { caminho } from "@/lib/caminho";
 
 
@@ -26,13 +26,14 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
   });
 
   const verFin = pode("mensalidades.ver");
-  const [{ data: empresas }, { data: historico }, mens, foto] = await Promise.all([
+  const [{ data: empresas }, { data: historico }, mens, foto, qr] = await Promise.all([
     supabase.from("empresas").select("id, nome, cnpj").eq("entidade_id", entidade.id).order("nome"),
     supabase.from("historico_status").select("*").eq("associado_id", id).order("alterado_em", { ascending: false }),
     verFin
       ? supabase.from("mensalidades").select("*").eq("associado_id", id).order("competencia", { ascending: false }).limit(24)
       : Promise.resolve({ data: null }),
     associado.foto_path ? supabase.storage.from(BUCKET_FOTOS).createSignedUrl(associado.foto_path, 300) : Promise.resolve({ data: null }),
+    qrValidacao(associado.carteirinha_token),
   ]);
   const hoje = new Date().toISOString().slice(0, 10);
 
@@ -70,14 +71,17 @@ export default async function DetalheAssociado({ params, searchParams }: PagePro
                 <dt className="text-slate-500">Validade</dt><dd>{data(associado.carteirinha_validade)}</dd>
               </dl>
             </div>
-            <p className="mt-3 text-sm"><a className="link" href={caminho(`/v/${associado.carteirinha_token}`)} target="_blank">Ver página de validação (QR Code)</a></p>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="h-28 w-28 shrink-0 rounded bg-white p-1" role="img" aria-label="QR Code de validação" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+              <p className="text-sm text-slate-600">
+                QR Code da carteirinha. Ao escanear, abre a página de validação.{" "}
+                <a className="link" href={caminho(`/v/${associado.carteirinha_token}`)} target="_blank">Abrir validação</a>
+              </p>
+            </div>
             {pode("carteirinha.gerir") && (
-              <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-                <FormFoto id={id} />
-                <form action={renovarCarteirinha}>
-                  <input type="hidden" name="id" value={id} />
-                  <button className="btn-secundario w-full">Renovar validade e gerar novo QR</button>
-                </form>
+              <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
+                <FormFoto id={id} temFoto={!!associado.foto_path} />
+                <FormNovoQr id={id} />
               </div>
             )}
           </section>

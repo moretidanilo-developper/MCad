@@ -94,21 +94,24 @@ export async function enviarFoto(_: Resultado, form: FormData): Promise<Resultad
   const id = String(form.get("id"));
   const foto = form.get("foto");
   if (!(foto instanceof File) || foto.size === 0) return { erro: "Escolha uma foto." };
-  if (foto.size > 2 * 1024 * 1024) return { erro: "A foto deve ter até 2 MB." };
+  if (foto.size > 900 * 1024) return { erro: "A foto ficou grande demais. Tente de novo." };
   if (!["image/jpeg", "image/png", "image/webp"].includes(foto.type)) return { erro: "Use JPG, PNG ou WEBP." };
 
   const ext = foto.type.split("/")[1].replace("jpeg", "jpg");
   const caminho = `${entidade.id}/${id}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(caminho, foto, { upsert: true, contentType: foto.type });
-  if (error) return { erro: "Não foi possível enviar a foto." };
-  await supabase.rpc("atualizar_carteirinha", { p_associado: id, p_foto_path: caminho, p_renovar: false });
+  if (error) return { erro: `Não foi possível enviar a foto (${error.message}).` };
+  const { error: e2 } = await supabase.rpc("atualizar_carteirinha", { p_associado: id, p_foto_path: caminho, p_renovar: false });
+  if (e2) return { erro: `A foto foi enviada, mas não foi ligada à carteirinha (${e2.message}).` };
   revalidatePath(`/painel/associados/${id}`);
   return { ok: true, msg: "Foto atualizada." };
 }
 
-export async function renovarCarteirinha(form: FormData) {
+export async function renovarCarteirinha(_: Resultado, form: FormData): Promise<Resultado> {
   const { supabase } = await exigirEquipe("carteirinha.gerir");
   const id = String(form.get("id"));
-  await supabase.rpc("atualizar_carteirinha", { p_associado: id, p_foto_path: null, p_renovar: true });
+  const { error } = await supabase.rpc("atualizar_carteirinha", { p_associado: id, p_foto_path: null, p_renovar: true });
+  if (error) return { erro: `Não foi possível gerar o novo QR (${error.message}).` };
   revalidatePath(`/painel/associados/${id}`);
+  return { ok: true, msg: "Validade renovada e novo QR Code gerado." };
 }
