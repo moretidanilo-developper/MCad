@@ -37,7 +37,13 @@ export default async function Carteirinha() {
         aria-label="Carteirinha de associado"
       >
         <div className="flex items-center justify-between px-5 pt-4 text-sm">
-          <span className="font-semibold">{entidade.sigla ?? entidade.nome}</span>
+          <span className="flex items-center gap-2 font-semibold">
+            {entidade.logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={entidade.logo} alt="" className="h-8 w-auto max-w-24 rounded bg-white p-0.5 object-contain" />
+            )}
+            {entidade.sigla ?? entidade.nome}
+          </span>
           <span className="opacity-80">Carteira de associado</span>
         </div>
         <div className="flex gap-4 p-5">

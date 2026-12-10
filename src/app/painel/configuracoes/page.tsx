@@ -2,6 +2,8 @@ import { exigirEquipe } from "@/lib/auth";
 import { dataHora } from "@/lib/format";
 import { Titulo } from "@/components/ui";
 import { FormConfig, FormTermo } from "./cliente";
+import { FormAparencia } from "./aparencia-form";
+import { aparenciaDe } from "@/lib/aparencia";
 import { BotaoRemoverMensageria, FormMensageria, FormTesteMensageria, type ConfigMensageriaTela } from "./mensageria-form";
 import { PROVEDORES } from "@/lib/mensageria/provedores";
 import { BotaoRemoverEmail, FormEmail, FormTesteEmail, type ConfigEmailTela } from "./email-form";
@@ -23,6 +25,11 @@ export default async function Configuracoes() {
       <section className="cartao mb-6">
         <h2 className="mb-4 font-semibold">Regras do sindicato</h2>
         <FormConfig e={entidade} />
+      </section>
+      <section className="cartao mb-6">
+        <h2 className="mb-1 font-semibold">Aparência</h2>
+        <p className="mb-4 text-sm text-slate-600">Cores, tema e logo usados no painel, no portal do associado e na carteirinha.</p>
+        <FormAparencia atual={aparenciaDe(entidade)} nome={entidade.sigla ?? entidade.nome} />
       </section>
       <section className="cartao mb-6">
         <h2 className="mb-1 font-semibold">E-mail de envio (SMTP)</h2>

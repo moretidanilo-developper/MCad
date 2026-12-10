@@ -25,6 +25,10 @@ export interface Entidade {
   email_contato?: string | null;
   telefone_contato?: string | null;
   observacoes?: string | null;
+  cor_primaria?: string;
+  cor_cabecalho?: string;
+  tema?: "claro" | "escuro";
+  logo?: string | null;
 }
 
 export interface Empresa {

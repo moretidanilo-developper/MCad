@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirEquipe } from "@/lib/auth";
 import type { Resultado } from "@/lib/tipos";
+import { corValida } from "@/lib/aparencia";
 
 export async function salvarConfiguracoes(_: Resultado, form: FormData): Promise<Resultado> {
   const { supabase, entidade } = await exigirEquipe("configuracoes.editar");
@@ -33,4 +34,24 @@ export async function publicarTermo(_: Resultado, form: FormData): Promise<Resul
   if (error) return { erro: "Não foi possível publicar." };
   revalidatePath("/painel/configuracoes");
   return { ok: true, msg: `Versão ${versao} publicada. Associados verão o termo no próximo acesso.` };
+}
+
+export async function salvarAparencia(_: Resultado, form: FormData): Promise<Resultado> {
+  const { supabase, entidade } = await exigirEquipe("configuracoes.editar");
+  const cor_primaria = String(form.get("cor_primaria") ?? "");
+  const cor_cabecalho = String(form.get("cor_cabecalho") ?? "");
+  const tema = form.get("tema") === "escuro" ? "escuro" : "claro";
+  if (!corValida(cor_primaria) || !corValida(cor_cabecalho)) return { erro: "Escolha cores válidas." };
+  const patch: Record<string, unknown> = { cor_primaria, cor_cabecalho, tema };
+  const logo = String(form.get("logo") ?? "");
+  if (form.get("remover_logo") === "1") patch.logo = null;
+  else if (logo) {
+    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo) || logo.length > 280000)
+      return { erro: "Logo inválido ou grande demais. Use PNG, JPG ou WebP." };
+    patch.logo = logo;
+  }
+  const { error } = await supabase.from("entidades").update(patch).eq("id", entidade.id);
+  if (error) return { erro: "Não foi possível salvar a aparência." };
+  revalidatePath("/", "layout");
+  return { ok: true, msg: "Aparência salva." };
 }

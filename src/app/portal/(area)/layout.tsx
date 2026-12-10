@@ -2,6 +2,7 @@ import Link from "next/link";
 import { exigirAssociado } from "@/lib/auth";
 import { aceitarTermo } from "../actions";
 import { caminho } from "@/lib/caminho";
+import { aparenciaDe, atributosTema } from "@/lib/aparencia";
 
 
 /** Casca do portal com menu e verificação do termo de privacidade. */
@@ -25,13 +26,20 @@ export default async function PortalLayout({ children }: { children: React.React
     { href: "/portal/privacidade", rotulo: "Privacidade" },
   ];
 
+  const { logo } = aparenciaDe(entidade);
   return (
-    <div className="flex flex-1 flex-col">
+    <div {...atributosTema(entidade)} className="flex flex-1 flex-col bg-slate-50 text-slate-900">
       <header className="bg-marca-900 text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <div>
+          <div className="flex items-center gap-3">
+            {logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logo} alt="" className="h-10 w-auto max-w-32 rounded bg-white p-1 object-contain" />
+            )}
+            <div>
             <p className="text-sm opacity-80">{entidade.sigla ?? entidade.nome}</p>
             <p className="font-semibold">Olá, {associado.nome.split(" ")[0]}</p>
+            </div>
           </div>
           <form action={caminho("/sair?para=portal")} method="post"><button className="text-sm underline-offset-2 hover:underline">Sair</button></form>
         </div>

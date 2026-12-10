@@ -101,7 +101,7 @@ export function FormImportar({ podeAtualizar }: { podeAtualizar: boolean }) {
             entrada.current.files = e.dataTransfer.files;
             setNomeArquivo(e.dataTransfer.files[0].name);
           }}
-          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center text-sm transition ${arrastando ? "border-blue-600 bg-blue-50" : "border-slate-300 hover:border-blue-500 hover:bg-slate-50"} ${pendente ? "pointer-events-none opacity-60" : ""}`}
+          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center text-sm transition ${arrastando ? "border-marca-600 bg-marca-50" : "border-slate-300 hover:border-marca-600 hover:bg-slate-50"} ${pendente ? "pointer-events-none opacity-60" : ""}`}
         >
           <span className="btn-secundario">{nomeArquivo ? "Trocar arquivo" : "Escolher planilha no computador"}</span>
           <span className="text-slate-600">{nomeArquivo ? <>Arquivo escolhido: <strong>{nomeArquivo}</strong></> : "ou arraste o arquivo .xlsx ou .csv para cá"}</span>
@@ -125,11 +125,11 @@ export function FormImportar({ podeAtualizar }: { podeAtualizar: boolean }) {
           {!pendente ? "Enviar planilha" : progresso.total ? `Enviando… ${progresso.feito.toLocaleString("pt-BR")} de ${progresso.total.toLocaleString("pt-BR")} linhas` : "Lendo a planilha…"}
         </button>
         {pendente && progresso.total > 0 && (
-          <div className="h-2 w-full overflow-hidden rounded bg-gray-200" role="progressbar" aria-valuemin={0} aria-valuemax={progresso.total} aria-valuenow={progresso.feito}>
-            <div className="h-full bg-emerald-600 transition-all" style={{ width: `${(100 * progresso.feito) / progresso.total}%` }} />
+          <div className="h-2 w-full overflow-hidden rounded bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={progresso.total} aria-valuenow={progresso.feito}>
+            <div className="h-full bg-marca-600 transition-all" style={{ width: `${(100 * progresso.feito) / progresso.total}%` }} />
           </div>
         )}
-        {pendente && <p className="text-xs text-gray-500">Não feche esta página até terminar.</p>}
+        {pendente && <p className="text-xs text-slate-500">Não feche esta página até terminar.</p>}
       </form>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {estado?.concluido && (

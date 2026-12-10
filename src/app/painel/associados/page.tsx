@@ -75,7 +75,7 @@ export default async function Associados({ searchParams }: PageProps<"/painel/as
               <tr key={a.id} className="hover:bg-slate-50">
                 <td><Link href={`/painel/associados/${a.id}`} className="link font-medium">{a.nome}</Link></td>
                 <td className="tabular-nums">{formatarData(a.data_nascimento)}</td>
-                <td className="tabular-nums">{formatarCpf(a.cpf)}</td>
+                <td className="whitespace-nowrap tabular-nums">{formatarCpf(a.cpf)}</td>
                 <td className="whitespace-nowrap tabular-nums">{formatarTelefone(a.telefone) || "—"}</td>
                 <td>{a.empresas?.nome ?? "—"}</td>
                 <td>{a.cidade ?? "—"}</td>
